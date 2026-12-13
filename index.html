@@ -162,6 +162,17 @@
   #lightbox.show{display:grid}
   #lightbox img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
   #lightbox .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-size:13px;opacity:.85}
+  #welcome{position:fixed;inset:0;background:rgba(12,20,15,.6);display:none;place-items:center;
+    z-index:300;padding:18px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  #welcome.show{display:grid}
+  .wbox{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:26px 24px 20px;
+    box-shadow:0 18px 50px rgba(0,0,0,.3);text-align:center}
+  .wbox .wicon{font-size:40px;line-height:1}
+  .wbox h2{margin:10px 0 6px;font-size:19px;color:var(--green-d)}
+  .wbox p{margin:0 0 6px;font-size:13.5px;color:var(--muted);line-height:1.7}
+  .wbox .wbtns{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+  .wbox .wbtns button{justify-content:center;padding:12px;font-size:14.5px;border-radius:10px}
+  .wbox .wsmall{margin-top:14px;font-size:12px;color:#9aa8a0}
   .fab{display:none}
 
   @media (max-width:820px){
@@ -393,6 +404,19 @@
 
 <div id="lightbox"><img id="lbImg" alt="照片" /><div class="cap">点击任意处关闭</div></div>
 <input id="filePhoto" type="file" accept="image/*" capture="environment" style="display:none" />
+
+<div id="welcome">
+  <div class="wbox">
+    <div class="wicon">🌿</div>
+    <h2>植物调查记录表</h2>
+    <p>表格默认是<strong>空白</strong>的，需要你逐行填写。<br />第一次用可以先载入一组示例数据，看看效果。</p>
+    <div class="wbtns">
+      <button id="wDemo" class="primary">载入示例数据看看</button>
+      <button id="wBlank">从空白开始填写</button>
+    </div>
+    <div class="wsmall">数据只保存在本机浏览器，不会上传</div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -1639,6 +1663,25 @@
     }
   }
 
+  /* ================= 欢迎面板 ================= */
+  function showWelcome(){ $('welcome').classList.add('show'); }
+  function hideWelcome(){ $('welcome').classList.remove('show'); }
+
+  $('wDemo').onclick = function(){
+    hideWelcome();
+    $('btnDemo').click();
+    try { localStorage.setItem('plant-seen', '1'); } catch(e){}
+  };
+  $('wBlank').onclick = function(){
+    hideWelcome();
+    try { localStorage.setItem('plant-seen', '1'); } catch(e){}
+    var inp = document.querySelector('input[data-row="0"][data-col="1"]');
+    if(inp) inp.focus();
+  };
+  $('welcome').addEventListener('click', function(e){
+    if(e.target === this) hideWelcome();
+  });
+
   /* ================= 启动 ================= */
   load();
   modeSel.value = state.mode;
@@ -1650,6 +1693,11 @@
   renderSyncPanel();
   if(window.innerWidth > 820) switchView('table');
   setTimeout(function(){
+    var seen = null;
+    try { seen = localStorage.getItem('plant-seen'); } catch(e){}
+    var blank = true, i;
+    for(i=0;i<state.rows.length;i++){ if(!isBlankRow(state.rows[i])){ blank = false; break; } }
+    if(!seen && blank && !(location.hash && location.hash.indexOf('room=') >= 0)) showWelcome();
     if(location.hash && location.hash.indexOf('room=') >= 0) checkHashRoom();
   }, 300);
 })();
