@@ -62,6 +62,12 @@
     font-size:12.5px;color:var(--ink);background:#fcfdfc;max-width:340px}
   .stats{display:flex;flex-wrap:wrap;gap:8px}
   .chip{background:var(--green-l);color:var(--green-d);border-radius:999px;padding:5px 12px;font-size:12.5px}
+  .savestate{background:#eef1f0;color:#5e6d64;transition:.2s}
+  .savestate.ok{background:#e2f4e9;color:#1f7a45}
+  .savestate.wait{background:#fdf3e3;color:#9a6a15}
+  .savestate.err{background:#fdeceb;color:#b0382c;font-weight:600}
+  .savebtn{background:var(--green-l);border-color:#b7d8c4;color:var(--green-d);font-weight:600}
+  .savebtn:hover{background:#dcefe3;border-color:var(--green)}
   .chip b{font-size:13.5px;font-variant-numeric:tabular-nums}
 
   .tablecard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;
@@ -260,6 +266,7 @@
       </div>
     </div>
     <div class="tools">
+      <button id="btnSave" class="savebtn">💾 保存</button>
       <button id="btnAdd" class="primary">＋ 添加一行</button>
       <button id="btnSpecies" class="primary">填入物种清单</button>
       <button id="btnDemo">载入示例</button>
@@ -301,6 +308,7 @@
         <span class="chip">总数量 <b id="stQty">0</b></span>
         <span class="chip">总面积 <b id="stArea">0</b> ㎡</span>
         <span class="chip">照片 <b id="stPhoto">0</b> 张</span>
+        <span class="chip savestate" id="stSave">自动保存已开启</span>
       </div>
     </section>
 
@@ -521,12 +529,37 @@
     toastT = setTimeout(function(){ t.classList.remove('show'); }, 2400);
   }
 
+  var lastSaveAt = 0, dirty = false;
+
+  function setSaveState(kind, text){
+    var el = $('stSave');
+    if(!el) return;
+    el.textContent = text;
+    el.className = 'chip savestate ' + kind;
+  }
+
+  function saveNow(showToast){
+    if(saveT){ clearTimeout(saveT); saveT = null; }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      lastSaveAt = now();
+      dirty = false;
+      setSaveState('ok', '已保存 ' + hhmm(lastSaveAt));
+      if(showToast) toast('已保存到本机 · ' + hhmm(lastSaveAt));
+      return true;
+    } catch(e){
+      setSaveState('err', '保存失败');
+      if(showToast) alert('保存失败：' + e.message + '\n\n可能是本机存储已满，请先导出备份或删除部分照片。');
+      else toast('本机存储已满：请先导出备份，或删掉部分照片');
+      return false;
+    }
+  }
+
   function save(){
+    dirty = true;
+    setSaveState('wait', '保存中…');
     if(saveT) clearTimeout(saveT);
-    saveT = setTimeout(function(){
-      try { localStorage.setItem(KEY, JSON.stringify(state)); }
-      catch(e){ toast('本机存储已满：请先导出备份，或删掉部分照片'); }
-    }, 250);
+    saveT = setTimeout(function(){ saveNow(false); }, 250);
   }
 
   function load(){
@@ -1641,6 +1674,28 @@
     dl.innerHTML = html;
   })();
 
+  $('btnSave').onclick = function(){ saveNow(true); };
+
+  document.addEventListener('keydown', function(e){
+    if((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')){
+      e.preventDefault();
+      saveNow(true);
+    }
+  });
+
+  window.addEventListener('beforeunload', function(e){
+    if(dirty){
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(err){}
+      e.preventDefault();
+      e.returnValue = '还有未保存的修改';
+      return e.returnValue;
+    }
+  });
+
+  setInterval(function(){
+    if(dirty) saveNow(false);
+  }, 30000);
+
   $('btnAdd').onclick = addRow;
   $('fabAdd').onclick = addRow;
 
@@ -1799,6 +1854,7 @@
   render();
   renderDrafts();
   renderSyncPanel();
+  setSaveState('ok', '自动保存已开启');
   if(window.innerWidth > 820) switchView('table');
   setTimeout(function(){
     var seen = null;
