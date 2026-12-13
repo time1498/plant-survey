@@ -103,6 +103,14 @@
   .act button{padding:3px 7px;font-size:12px;border-radius:6px;margin:0 1px;line-height:1.2;background:#fff}
   .act button:hover{background:var(--green-l)}
   .hint{margin:10px 2px 0;font-size:12px;color:var(--muted);line-height:1.7}
+  .quickadd{padding:12px 14px}
+  .qa-head{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  .qa-body{display:flex;gap:10px;align-items:flex-start}
+  .qa-body textarea{flex:1;min-width:0;min-height:70px;resize:vertical;border:1px solid var(--line);
+    border-radius:10px;padding:9px 11px;font-family:inherit;font-size:13.5px;line-height:1.6;
+    color:var(--ink);background:#fcfdfc}
+  .qa-body textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,125,79,.12);background:#fff}
+  .qa-btns{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
   .checkbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
     background:#fdf8ee;border-color:#f0e2c8}
   .checkline{font-size:13px;color:#7a5c22;line-height:1.6;flex:1;min-width:220px}
@@ -211,6 +219,10 @@
     tfoot tr{display:flex;flex-wrap:wrap;align-items:center}
     tfoot td{display:inline-block;border:0;background:transparent;padding:2px 10px 2px 0}
     .hint{font-size:11.5px}
+    .qa-body{flex-direction:column}
+    .qa-body textarea{width:100%;font-size:16px}
+    .qa-btns{flex-direction:row;width:100%}
+    .qa-btns button{flex:1;justify-content:center;padding:11px 6px;font-size:13px}
     .draft-box{flex-direction:column}
     .draft-box textarea{width:100%;font-size:16px}
     .draft-box button{width:100%;justify-content:center;padding:11px}
@@ -249,6 +261,7 @@
     </div>
     <div class="tools">
       <button id="btnAdd" class="primary">＋ 添加一行</button>
+      <button id="btnSpecies" class="primary">填入物种清单</button>
       <button id="btnDemo">载入示例</button>
       <button id="btnCsv">导出 Excel(CSV)</button>
       <button id="btnCopy">复制表格</button>
@@ -326,11 +339,23 @@
 
     <datalist id="speciesList"></datalist>
 
+    <section class="panel quickadd">
+      <div class="qa-head">批量填植物名称（一行一个，或用逗号、顿号分隔）</div>
+      <div class="qa-body">
+        <textarea id="qaText" placeholder="例如：&#10;樟树&#10;枫香&#10;山茶&#10;马缨丹&#10;&#10;也可以：樟树、枫香、山茶、马缨丹"></textarea>
+        <div class="qa-btns">
+          <button id="btnQuickAdd" class="primary">生成表格行</button>
+          <button id="btnQuickFromLib">用笔记里的 48 种</button>
+        </div>
+      </div>
+    </section>
+
     <section class="panel checkbar">
       <div class="checkline" id="checkLine">—</div>
       <div class="checkacts">
         <button id="btnToDraft" class="primary">汇总到草稿区</button>
-        <button id="btnFillCat">按物种库补全类别</button>
+        <button id="btnFillCat">补全类别</button>
+        <button id="btnSpecies2">填入物种清单</button>
       </div>
     </section>
 
@@ -409,10 +434,11 @@
   <div class="wbox">
     <div class="wicon">🌿</div>
     <h2>植物调查记录表</h2>
-    <p>表格默认是<strong>空白</strong>的，需要你逐行填写。<br />第一次用可以先载入一组示例数据，看看效果。</p>
+    <p>先把要调查的<strong>植物名称</strong>填进表格，<br />再去现场补树高、胸径这些数据。</p>
     <div class="wbtns">
-      <button id="wDemo" class="primary">载入示例数据看看</button>
-      <button id="wBlank">从空白开始填写</button>
+      <button id="wSpecies" class="primary">用笔记里的 48 个物种</button>
+      <button id="wDemo">先看一组示例数据</button>
+      <button id="wBlank">从空白开始</button>
     </div>
     <div class="wsmall">数据只保存在本机浏览器，不会上传</div>
   </div>
@@ -1527,6 +1553,83 @@
   $('btnToDraft').onclick = toDraftSummary;
   $('btnFillCat').onclick = fillCategories;
 
+  function fillSpeciesList(onlyForm){
+    if(!SPECIES.length){ toast('物种库为空'); return; }
+    if(!confirm('把 ' + (onlyForm ? ('所有' + onlyForm + '物种') : '全部 ' + SPECIES.length + ' 个物种') +
+      ' 按顺序填进表格吗？\n\n已填好的「植物名称」会保留，只补空行。')) return;
+    var list = onlyForm ? SPECIES.filter(function(s){ return s.k === onlyForm; }) : SPECIES;
+    if(!list.length){ toast('没有符合条件的物种'); return; }
+
+    var used = {}, i, r;
+    for(i=0;i<state.rows.length;i++){
+      r = state.rows[i];
+      if(r.name){ used[String(r.name).trim()] = 1; }
+    }
+    var need = [];
+    for(i=0;i<list.length;i++){
+      if(!used[list[i].n]) need.push(list[i]);
+    }
+
+    // 先填已有空行，不够再追加
+    var p = 0, filled = 0;
+    for(i=0;i<state.rows.length && p<need.length;i++){
+      r = state.rows[i];
+      if(isBlankRow(r)){
+        state.rows[i] = mkRow({
+          cat: need[p].k, name: need[p].n,
+          note: need[p].f || '', qty: '', ts: now()
+        });
+        p++; filled++;
+      }
+    }
+    while(p < need.length){
+      state.rows.push(mkRow({ cat: need[p].k, name: need[p].n, note: need[p].f || '', qty: '', ts: now() }));
+      p++; filled++;
+    }
+    while(state.rows.length < 4) state.rows.push(blankRow());
+
+    render(); save(); queuePush();
+    toast('已填入 ' + filled + ' 个物种，去填树高胸径吧');
+  }
+
+  $('btnSpecies').onclick = function(){ fillSpeciesList(null); };
+  $('btnSpecies2').onclick = function(){ fillSpeciesList(null); };
+
+  function quickAddFromText(){
+    var raw = String($('qaText').value || '');
+    var parts = raw.split(/[\n\r、,，;；]+/);
+    var names = [], i, t;
+    for(i=0;i<parts.length;i++){
+      t = String(parts[i] || '').trim();
+      if(t) names.push(t);
+    }
+    if(!names.length){ toast('先写几个植物名称'); return; }
+
+    var p = 0;
+    for(i=0;i<state.rows.length && p<names.length;i++){
+      if(isBlankRow(state.rows[i])){
+        var sp0 = findSpecies(names[p]);
+        state.rows[i] = mkRow({ cat: sp0 ? sp0.k : '', name: names[p], note: sp0 ? sp0.f : '', ts: now() });
+        p++;
+      }
+    }
+    while(p < names.length){
+      var sp = findSpecies(names[p]);
+      state.rows.push(mkRow({ cat: sp ? sp.k : '', name: names[p], note: sp ? sp.f : '', ts: now() }));
+      p++;
+    }
+    while(state.rows.length < 4) state.rows.push(blankRow());
+    $('qaText').value = '';
+    render(); save(); queuePush();
+    toast('已生成 ' + names.length + ' 行，填树高胸径即可');
+  }
+
+  $('btnQuickAdd').onclick = quickAddFromText;
+  $('btnQuickFromLib').onclick = function(){
+    $('qaText').value = SPECIES.map(function(s){ return s.n; }).join(LF);
+    toast('已填入 48 个物种名，可直接生成');
+  };
+
   (function fillDatalist(){
     var dl = $('speciesList');
     if(!dl) return;
@@ -1667,6 +1770,11 @@
   function showWelcome(){ $('welcome').classList.add('show'); }
   function hideWelcome(){ $('welcome').classList.remove('show'); }
 
+  $('wSpecies').onclick = function(){
+    hideWelcome();
+    try { localStorage.setItem('plant-seen', '1'); } catch(e){}
+    fillSpeciesList(null);
+  };
   $('wDemo').onclick = function(){
     hideWelcome();
     $('btnDemo').click();
