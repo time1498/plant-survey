@@ -1,6 +1,8 @@
 node_modules/
-.bin/
 _fw*
 _fresh*
+_fv*
+_ft*
 _ep*
 _p1/
+.bin/
