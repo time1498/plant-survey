@@ -1,2 +1,6 @@
 node_modules/
 .bin/
+_fw*
+_fresh*
+_ep*
+_p1/
