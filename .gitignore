@@ -1,8 +1,10 @@
 node_modules/
-_fw*
-_fresh*
-_fv*
-_ft*
-_ep*
+_b*
+_f*
+_s*
+_t*
+_w*
+_e*
 _p1/
 .bin/
+*.png
