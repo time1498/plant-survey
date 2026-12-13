@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#2f7d4f" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="mobile-web-app-capable" content="yes" />
 <title>植物调查记录表</title>
 <style>
   :root{
     --green:#2f7d4f; --green-d:#22603c; --green-l:#e8f3ec; --green-x:#f4f9f5;
     --line:#d9e6dd; --ink:#16241b; --muted:#6d8175; --bg:#eef3ef; --danger:#c0392b;
+    --amber:#c9821a; --amber-l:#fdf3e3; --blue:#2b6cb0; --blue-l:#e8f0f9;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -19,8 +19,8 @@
     font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
     -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
   .wrap{max-width:1400px;margin:0 auto;padding:18px 18px 70px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
-  .topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
-  .brand{display:flex;gap:12px;align-items:center}
+  .topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .brand{display:flex;gap:12px;align-items:center;min-width:0}
   .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#3f9a63,#2f7d4f);
     display:grid;place-items:center;font-size:21px;color:#fff;box-shadow:0 4px 12px rgba(47,125,79,.25);flex:0 0 auto}
   h1{margin:0;font-size:19px;letter-spacing:.5px}
@@ -33,12 +33,24 @@
   button:hover,.file:hover{border-color:var(--green);color:var(--green-d);background:var(--green-x)}
   button.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
   button.primary:hover{background:var(--green-d);color:#fff}
+  button.ghost{background:transparent}
   button.danger{color:var(--danger)}
   button.danger:hover{border-color:var(--danger);background:#fdf0ee;color:var(--danger)}
+  button:disabled{opacity:.5;cursor:not-allowed}
   .file{position:relative;overflow:hidden}
   .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+
+  .tabs{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:5px;margin-bottom:12px;box-shadow:0 1px 2px rgba(22,36,27,.04)}
+  .tabs button{flex:1;justify-content:center;border:0;background:transparent;color:var(--muted);
+    font-size:13.5px;padding:9px 6px;border-radius:8px;font-weight:600}
+  .tabs button.on{background:var(--green);color:#fff}
+  .tabs button .badge{background:var(--amber);color:#fff;border-radius:999px;font-size:11px;
+    padding:1px 6px;margin-left:4px;font-weight:700}
+  .tabs button.on .badge{background:#fff;color:var(--green-d)}
+
   .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
-    margin-bottom:12px;box-shadow:0 1px 2px rgba(22,36,27,.04)}
+    margin-bottom:12px;box-shadow:0 1px 2px rgba(22,36,27,.04);min-width:0}
   .meta{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:12px}
   .meta label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
   .meta input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;
@@ -51,26 +63,23 @@
   .stats{display:flex;flex-wrap:wrap;gap:8px}
   .chip{background:var(--green-l);color:var(--green-d);border-radius:999px;padding:5px 12px;font-size:12.5px}
   .chip b{font-size:13.5px;font-variant-numeric:tabular-nums}
+
   .tablecard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;
     box-shadow:0 1px 2px rgba(22,36,27,.04)}
-  .tablewrap{overflow:auto;max-height:calc(100vh - 310px);min-height:220px}
+  .tablewrap{overflow:auto;max-height:calc(100vh - 340px);min-height:220px}
   table{width:100%;border-collapse:separate;border-spacing:0;min-width:1120px}
   thead th{position:sticky;top:0;z-index:3;background:var(--green);color:#fff;font-weight:600;
     font-size:13px;padding:10px 8px;text-align:left;white-space:nowrap;border-right:1px solid rgba(255,255,255,.16)}
   thead th small{font-weight:400;opacity:.8;font-size:11px;margin-left:3px}
   th.c-idx{width:52px;text-align:center}
-  th.c-name{width:150px}
-  th.c-height{width:88px}
-  th.c-dbh{width:88px}
-  th.c-crown{width:88px}
-  th.c-qty{width:80px}
-  th.c-area{width:100px}
-  th.c-note{min-width:150px}
-  th.c-photo{width:100px;text-align:center}
-  th.c-act{width:112px;text-align:center}
+  th.c-name{width:150px} th.c-height{width:88px} th.c-dbh{width:88px} th.c-crown{width:88px}
+  th.c-qty{width:80px} th.c-area{width:100px} th.c-note{min-width:150px}
+  th.c-photo{width:100px;text-align:center} th.c-act{width:112px;text-align:center}
   tbody td{border-bottom:1px solid var(--line);border-right:1px solid #edf3ef;padding:0;vertical-align:middle}
   tbody tr:nth-child(even) td{background:#fbfdfb}
   tbody tr:hover td{background:var(--green-x)}
+  tbody tr.flash td{animation:flash 1.4s ease-out}
+  @keyframes flash{0%{background:#fff3cd}100%{background:transparent}}
   td.idx{text-align:center;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;background:#fafcfb}
   .cell{width:100%;border:0;background:transparent;padding:8px 9px;font-family:inherit;font-size:13px;
     color:var(--ink);outline:none;border-radius:0}
@@ -93,6 +102,45 @@
   .act button{padding:3px 7px;font-size:12px;border-radius:6px;margin:0 1px;line-height:1.2;background:#fff}
   .act button:hover{background:var(--green-l)}
   .hint{margin:10px 2px 0;font-size:12px;color:var(--muted);line-height:1.7}
+
+  /* 草稿区 */
+  .draft-box{display:flex;gap:10px;align-items:flex-start}
+  .draft-box textarea{flex:1;min-height:74px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-family:inherit;font-size:14px;line-height:1.6;color:var(--ink);background:#fcfdfc}
+  .draft-box textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,125,79,.12);background:#fff}
+  .draft-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .draft{background:var(--amber-l);border:1px solid #f0dcbb;border-radius:10px;padding:10px 12px;
+    display:flex;gap:10px;align-items:flex-start}
+  .draft .body{flex:1;min-width:0}
+  .draft .txt{white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.6}
+  .draft .time{font-size:11.5px;color:#9a7b45;margin-top:4px}
+  .draft .ops{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+  .draft .ops button{font-size:12px;padding:5px 9px}
+  .empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* 同步面板 */
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+  .field input{border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:15px;
+    font-family:ui-monospace,Consolas,monospace;letter-spacing:1.5px;color:var(--ink);background:#fcfdfc;width:100%}
+  .field input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,125,79,.12);background:#fff}
+  .sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .status{display:flex;align-items:center;gap:8px;font-size:13px;padding:9px 12px;border-radius:9px;
+    background:var(--green-x);color:var(--green-d);margin-top:12px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#bbb;flex:0 0 auto}
+  .dot.on{background:#2eb872;box-shadow:0 0 0 4px rgba(46,184,114,.16)}
+  .dot.wait{background:var(--amber);animation:blink 1s infinite}
+  .dot.off{background:#c9c9c9}
+  @keyframes blink{50%{opacity:.35}}
+  .peers{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .peer{background:var(--blue-l);color:var(--blue);border-radius:999px;padding:4px 11px;font-size:12px}
+  .peer.me{background:var(--green-l);color:var(--green-d)}
+  .sync-note{font-size:12px;color:var(--muted);line-height:1.75;margin-top:12px}
+  .code{font-family:ui-monospace,Consolas,monospace;background:#eef3ef;border-radius:5px;padding:1px 6px}
+  .linkbox{display:flex;gap:8px;margin-top:10px}
+  .linkbox input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+    font-size:12.5px;color:var(--muted);background:#f7faf8;font-family:inherit}
+
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#16241b;
     color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
     transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:88vw;text-align:center}
@@ -104,28 +152,24 @@
   #lightbox .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-size:13px;opacity:.85}
   .fab{display:none}
 
-  /* ---------- 手机版：卡片式 ---------- */
   @media (max-width:820px){
     .wrap{padding:12px 10px 96px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-    h1{font-size:16.5px}
-    .sub{font-size:11.5px}
+    h1{font-size:16.5px} .sub{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .logo{width:38px;height:38px;font-size:18px;border-radius:10px}
     .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
     .tools button,.tools .file{padding:9px 4px;font-size:11.5px;justify-content:center;width:100%;
       min-width:0;white-space:normal;word-break:break-word;text-align:center;line-height:1.25;min-height:38px}
+    .tabs{position:sticky;top:0;z-index:20}
     .meta{grid-template-columns:1fr 1fr;gap:8px}
     .meta input{font-size:16px;padding:9px 10px}
-    .calcbar{gap:10px}
+    .row2{grid-template-columns:1fr}
     .opt{width:100%;min-width:0}
     .opt select{flex:1;min-width:0;width:100%;max-width:none;font-size:13px}
-    .panel,.tablecard{min-width:0}
-    .stats{gap:6px}
-    .chip{padding:4px 10px;font-size:11.5px}
+    .stats{gap:6px} .chip{padding:4px 10px;font-size:11.5px}
     .tablewrap{max-height:none;overflow:visible}
     .tablecard{background:transparent;border:0;box-shadow:none}
     table{min-width:0;display:block}
-    thead{display:none}
-    tbody{display:block}
+    thead{display:none} tbody{display:block}
     tbody tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;
       margin:0 0 10px;padding:6px 10px 8px;box-shadow:0 1px 2px rgba(22,36,27,.05)}
     tbody td{display:flex;align-items:center;gap:8px;border:0;border-bottom:1px dashed #eef3ef;
@@ -136,28 +180,30 @@
     td.idx::before{content:"序号"}
     .cell{padding:6px 4px;font-size:16px;border-radius:8px;width:auto;flex:1 1 auto;min-width:0}
     .cell:focus{padding:6px 6px}
-    .wrap,.topbar,.brand{max-width:100%;min-width:0}
-    .brand>div{min-width:0}
-    .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     td.ph-cell,td.act{justify-content:flex-start}
-    td.act{padding-top:8px}
-    .act button{padding:7px 14px;font-size:13px}
+    td.act{padding-top:8px} .act button{padding:7px 14px;font-size:13px}
     .ph-add{padding:7px 12px;font-size:13px}
     .thumb{width:44px;height:44px}
     tfoot{display:block;background:var(--green-l);border-radius:12px;padding:8px 12px;margin-top:4px}
     tfoot tr{display:flex;flex-wrap:wrap;align-items:center}
     tfoot td{display:inline-block;border:0;background:transparent;padding:2px 10px 2px 0}
-    tfoot td[colspan]{font-size:13px}
     .hint{font-size:11.5px}
+    .draft-box{flex-direction:column}
+    .draft-box textarea{width:100%;font-size:16px}
+    .draft-box button{width:100%;justify-content:center;padding:11px}
+    .draft .ops{flex-direction:row}
     .fab{display:flex;position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
       width:54px;height:54px;border-radius:50%;background:var(--green);color:#fff;border:0;
       align-items:center;justify-content:center;font-size:27px;line-height:1;
       box-shadow:0 8px 22px rgba(47,125,79,.42);z-index:50}
     .fab:hover{background:var(--green-d)}
+    .wrap,.topbar,.brand,.panel,.tablecard{max-width:100%;min-width:0}
+    .brand>div{min-width:0}
   }
   @media print{
     body{background:#fff}
-    .tools,.hint,.toast,.fab,#lightbox{display:none !important}
+    .tools,.hint,.toast,.fab,#lightbox,.tabs{display:none !important}
+    #view-draft,#view-sync{display:none !important}
     .panel{box-shadow:none}
     .wrap{max-width:none;padding:0}
     .tablewrap{max-height:none;overflow:visible}
@@ -189,67 +235,131 @@
     </div>
   </header>
 
-  <section class="panel meta">
-    <label><span>项目 / 区域</span><input id="mProject" placeholder="例：阳光花园一期 中庭绿化" /></label>
-    <label><span>调查日期</span><input id="mDate" type="date" /></label>
-    <label><span>调查人</span><input id="mSurveyor" placeholder="姓名" /></label>
-    <label><span>备注</span><input id="mNote" placeholder="天气 / 地块号 / 说明" /></label>
+  <nav class="tabs">
+    <button data-view="table" class="on">记录表</button>
+    <button data-view="draft">草稿区<span class="badge" id="draftBadge" hidden>0</span></button>
+    <button data-view="sync">实时同步<span class="badge" id="syncBadge" hidden>●</span></button>
+  </nav>
+
+  <section id="view-table">
+    <section class="panel meta">
+      <label><span>项目 / 区域</span><input id="mProject" placeholder="例：阳光花园一期 中庭绿化" /></label>
+      <label><span>调查日期</span><input id="mDate" type="date" /></label>
+      <label><span>调查人</span><input id="mSurveyor" placeholder="姓名" /></label>
+      <label><span>备注</span><input id="mNote" placeholder="天气 / 地块号 / 说明" /></label>
+    </section>
+
+    <section class="panel calcbar">
+      <div class="opt">
+        <span>面积计算</span>
+        <select id="areaMode">
+          <option value="circle">自动：圆形冠幅投影（0.7854 × 冠幅² × 数量）</option>
+          <option value="square">自动：方形冠幅投影（冠幅² × 数量）</option>
+          <option value="manual">手动填写面积</option>
+        </select>
+      </div>
+      <div class="stats">
+        <span class="chip">已填 <b id="stRows">0</b> 行</span>
+        <span class="chip">品种 <b id="stSpecies">0</b> 种</span>
+        <span class="chip">总数量 <b id="stQty">0</b></span>
+        <span class="chip">总面积 <b id="stArea">0</b> ㎡</span>
+        <span class="chip">照片 <b id="stPhoto">0</b> 张</span>
+      </div>
+    </section>
+
+    <div class="tablecard">
+      <div class="tablewrap">
+        <table id="grid">
+          <thead>
+            <tr>
+              <th class="c-idx">序号</th>
+              <th class="c-name">植物名称</th>
+              <th class="c-height">树高<small>m</small></th>
+              <th class="c-dbh">胸径<small>cm</small></th>
+              <th class="c-crown">冠幅<small>m</small></th>
+              <th class="c-qty">数量<small>株</small></th>
+              <th class="c-area">面积<small>㎡</small></th>
+              <th class="c-note">备注</th>
+              <th class="c-photo">照片</th>
+              <th class="c-act">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5" style="padding-left:12px">合　计</td>
+              <td id="ftQty">0</td>
+              <td id="ftArea">0</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <p class="hint">
+      ① 直接从 Excel / WPS 复制多行多列，粘贴到任意单元格即可自动填充。<br />
+      ② 面积随「冠幅 × 数量」实时计算，可在上方切换算法或改为手动填写。<br />
+      ③ 点「📷」拍照或选图，图片自动压缩后存入本机；点缩略图可放大查看。<br />
+      ④ 数据自动保存在本机浏览器；开启「实时同步」后多台设备会互相同步。
+    </p>
   </section>
 
-  <section class="panel calcbar">
-    <div class="opt">
-      <span>面积计算</span>
-      <select id="areaMode">
-        <option value="circle">自动：圆形冠幅投影（0.7854 × 冠幅² × 数量）</option>
-        <option value="square">自动：方形冠幅投影（冠幅² × 数量）</option>
-        <option value="manual">手动填写面积</option>
-      </select>
+  <section id="view-draft" hidden>
+    <div class="panel">
+      <div class="draft-box">
+        <textarea id="draftText" placeholder="随手记：还没确定怎么归类的内容先丢这里。例如「北门东侧 3 棵银杏，冠幅约 3.5m，树皮有伤」&#10;　Ctrl + Enter 快速保存"></textarea>
+        <button id="btnDraftAdd" class="primary">添加到草稿</button>
+      </div>
+      <div class="draft-list" id="draftList"></div>
     </div>
-    <div class="stats">
-      <span class="chip">已填 <b id="stRows">0</b> 行</span>
-      <span class="chip">品种 <b id="stSpecies">0</b> 种</span>
-      <span class="chip">总数量 <b id="stQty">0</b></span>
-      <span class="chip">总面积 <b id="stArea">0</b> ㎡</span>
-      <span class="chip">照片 <b id="stPhoto">0</b> 张</span>
-    </div>
+    <p class="hint">
+      草稿只做暂存，点「转入表格」会把它变成一行记录（文字前半段作为植物名称，全部内容进备注）。<br />
+      开启实时同步后，草稿区也会在同一房间的多台设备之间实时同步。
+    </p>
   </section>
 
-  <div class="tablecard">
-    <div class="tablewrap">
-      <table id="grid">
-        <thead>
-          <tr>
-            <th class="c-idx">序号</th>
-            <th class="c-name">植物名称</th>
-            <th class="c-height">树高<small>m</small></th>
-            <th class="c-dbh">胸径<small>cm</small></th>
-            <th class="c-crown">冠幅<small>m</small></th>
-            <th class="c-qty">数量<small>株</small></th>
-            <th class="c-area">面积<small>㎡</small></th>
-            <th class="c-note">备注</th>
-            <th class="c-photo">照片</th>
-            <th class="c-act">操作</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-        <tfoot>
-          <tr>
-            <td colspan="5" style="padding-left:12px">合　计</td>
-            <td id="ftQty">0</td>
-            <td id="ftArea">0</td>
-            <td colspan="3"></td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  </div>
+  <section id="view-sync" hidden>
+    <div class="panel">
+      <div class="row2">
+        <label class="field">
+          <span>房间码（同一房间的设备数据互通）</span>
+          <input id="roomCode" placeholder="点下面「随机生成」" maxlength="16" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>本机名称（方便区分是哪台设备）</span>
+          <input id="deviceName" placeholder="例：张三的手机" maxlength="20" autocomplete="off" />
+        </label>
+      </div>
 
-  <p class="hint">
-    ① 直接从 Excel / WPS 复制多行多列，粘贴到表格任意单元格即可自动填充。<br />
-    ② 面积随「冠幅 × 数量」实时计算，可在上方切换算法或改为手动填写。<br />
-    ③ 点「📷」拍照或选图，图片自动压缩后存入本机；点缩略图可放大查看。<br />
-    ④ 数据自动保存在本机浏览器，关掉网页再打开不会丢；备份请用「导出 Excel(CSV)」。
-  </p>
+      <div class="sync-actions">
+        <button id="btnRoomGen">随机生成房间码</button>
+        <button id="btnConnect" class="primary">连接</button>
+        <button id="btnDisconnect" disabled>断开</button>
+        <button id="btnCopyLink">复制共享链接</button>
+      </div>
+
+      <div class="status">
+        <span class="dot off" id="syncDot"></span>
+        <span id="syncState">未连接</span>
+      </div>
+
+      <div class="linkbox">
+        <input id="shareLink" readonly placeholder="连接后这里会生成带房间码的共享链接" />
+      </div>
+
+      <div class="peers" id="peers"></div>
+
+      <p class="sync-note">
+        <b>怎么用：</b>在 A 手机上生成房间码 → 点「连接」→ 把共享链接发给 B 手机 →
+        B 打开链接即自动连上同一房间。之后任何一台设备改了表格或草稿，另一台 <b>1 秒内</b>自动刷新。<br />
+        <b>原理：</b>走公共 MQTT 中继（broker.emqx.io），不需要注册账号；房间码相当于密码，
+        请发给可信的人。数据本身仍以本机浏览器存储为主，中继只负责转发。<br />
+        <b>注意：</b>多人同时改同一格时以最后修改的为准；照片同步体积较大，单张超过约
+        400KB 的照片只在拍照设备本地保留。
+      </p>
+    </div>
+  </section>
 </div>
 
 <button class="fab" id="fabAdd" aria-label="添加一行">＋</button>
@@ -261,7 +371,8 @@
 (function(){
   'use strict';
 
-  var KEY = 'plant-survey-v1';
+  var KEY = 'plant-survey-v2';
+  var OLDKEY = 'plant-survey-v1';
   var LF  = String.fromCharCode(10);
   var CR  = String.fromCharCode(13);
   var TAB = String.fromCharCode(9);
@@ -270,12 +381,22 @@
   var LABELS = { name:'植物名称', height:'树高(m)', dbh:'胸径(cm)', crown:'冠幅(m)',
                  qty:'数量(株)', area:'面积(㎡)', note:'备注', photo:'照片' };
   var AREA_IDX = 5;
+  var MAX_SYNC_PHOTO = 400000;
+  var BROKER = 'wss://broker.emqx.io:8084/mqtt';
 
-  var state = { meta:{project:'',date:'',surveyor:'',note:''}, mode:'circle', rows:[] };
+  var DEV = 'd' + Math.random().toString(36).slice(2, 9);
+  var state = {
+    meta:{ project:'', date:'', surveyor:'', note:'' }, metaTs:0,
+    mode:'circle', rows:[], drafts:[], tombs:{}, draftTombs:{},
+    room:'', deviceName:''
+  };
   var saveT = null, toastT = null, pendingRow = -1;
+  var pendingRender = false, inRemote = false;
+  var currentView = 'table';
 
   function $(id){ return document.getElementById(id); }
-  function blankRow(){ var o = {}, i; for(i=0;i<COLS.length;i++){ o[COLS[i]] = ''; } return o; }
+  function now(){ return Date.now(); }
+  function uid(){ return 'r' + now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
   function toNum(v){
     if(v === null || v === undefined) return 0;
@@ -290,10 +411,26 @@
       .split('&').join('&amp;').split('<').join('&lt;')
       .split('>').join('&gt;').split('"').join('&quot;');
   }
+  function hhmm(ts){
+    var d = new Date(ts);
+    return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function mkRow(src){
+    var o = { id: uid(), name:'', height:'', dbh:'', crown:'', qty:'', area:'', note:'',
+              photo:'', ts: now(), photoTs:0 };
+    if(src){ for(var k in src){ if(Object.prototype.hasOwnProperty.call(src, k) && src[k] !== undefined) o[k] = src[k]; } }
+    return o;
+  }
+  function blankRow(){ return mkRow(); }
   function isBlankRow(r){
     for(var c=0;c<COLS.length;c++){ if(String(r[COLS[c]] || '').trim() !== '') return false; }
     return true;
   }
+  function findIdx(id){
+    for(var i=0;i<state.rows.length;i++){ if(state.rows[i].id === id) return i; }
+    return -1;
+  }
+  function findRow(id){ var i = findIdx(id); return i < 0 ? null : state.rows[i]; }
 
   function toast(msg){
     var t = $('toast');
@@ -313,36 +450,64 @@
   }
 
   function load(){
-    try {
-      var raw = localStorage.getItem(KEY);
-      if(raw){
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch(e){}
+    if(!raw){ try { raw = localStorage.getItem(OLDKEY); } catch(e){} }
+    if(raw){
+      try {
         var o = JSON.parse(raw);
         if(o){
           state.meta = o.meta || state.meta;
+          state.metaTs = o.metaTs || 0;
           state.mode = o.mode || 'circle';
-          if(o.rows && o.rows.length){
-            state.rows = o.rows.map(function(r){
-              var b = blankRow();
-              for(var k in r){ if(Object.prototype.hasOwnProperty.call(r, k)) b[k] = r[k]; }
-              return b;
-            });
+          state.room = o.room || '';
+          state.deviceName = o.deviceName || '';
+          state.drafts = Array.isArray(o.drafts) ? o.drafts : [];
+          state.tombs = o.tombs || {};
+          state.draftTombs = o.draftTombs || {};
+          if(Array.isArray(o.rows)){
+            state.rows = o.rows.map(function(r){ return mkRow(r); });
           }
         }
-      }
-    } catch(e){}
+      } catch(e){}
+    }
+    var cutoff = now() - 7 * 86400000, k;
+    for(k in state.tombs){ if(state.tombs[k] < cutoff) delete state.tombs[k]; }
+    for(k in state.draftTombs){ if(state.draftTombs[k] < cutoff) delete state.draftTombs[k]; }
     if(!state.rows.length){ for(var i=0;i<6;i++) state.rows.push(blankRow()); }
     if(!state.meta.date){
       var d = new Date();
       state.meta.date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     }
+    if(!state.deviceName) state.deviceName = '设备-' + DEV.slice(-4).toUpperCase();
   }
+
+  /* ================= 视图切换 ================= */
+
+  function switchView(v){
+    currentView = v;
+    $('view-table').hidden = (v !== 'table');
+    $('view-draft').hidden = (v !== 'draft');
+    $('view-sync').hidden = (v !== 'sync');
+    var btns = document.querySelectorAll('.tabs button');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].dataset.view === v) btns[i].classList.add('on');
+      else btns[i].classList.remove('on');
+    }
+    $('fabAdd').style.display = (v === 'table' && window.innerWidth <= 820) ? 'flex' : 'none';
+    if(v === 'draft'){ renderDrafts(); setTimeout(function(){ $('draftText').focus(); }, 60); }
+    if(v === 'sync'){ renderSyncPanel(); }
+    window.scrollTo(0, 0);
+  }
+
+  /* ================= 表格渲染 ================= */
 
   function render(){
     var tb = $('tbody');
     var html = '', i, c, r, k, ro, numCol, ph;
     for(i=0;i<state.rows.length;i++){
       r = state.rows[i];
-      html += '<tr data-row="' + i + '">';
+      html += '<tr data-row="' + i + '" data-id="' + esc(r.id) + '">';
       html += '<td class="idx" data-label="序号">' + (i + 1) + '</td>';
       for(c=0;c<COLS.length;c++){
         k = COLS[c];
@@ -377,6 +542,12 @@
     tb.innerHTML = html;
     paintAreas();
     updateStats();
+  }
+
+  function renderIfIdle(){
+    var a = document.activeElement;
+    if(a && a.classList && a.classList.contains('cell')){ pendingRender = true; return; }
+    if(currentView === 'table') render();
   }
 
   function paintAreas(){
@@ -416,30 +587,100 @@
     $('stPhoto').textContent = photos;
     $('ftQty').textContent = trimNum(t.qty);
     $('ftArea').textContent = trimNum(round2(t.area));
+    var b = $('draftBadge');
+    if(state.drafts.length){ b.hidden = false; b.textContent = state.drafts.length; }
+    else b.hidden = true;
   }
 
   function addRow(){
-    state.rows.push(blankRow());
-    render();
-    save();
+    var r = blankRow();
+    state.rows.push(r);
+    render(); save(); queuePush();
     var last = state.rows.length - 1;
     var inp = document.querySelector('input[data-row="' + last + '"][data-col="0"]');
     if(inp && window.innerWidth > 820) inp.focus();
   }
 
-  function syncCell(t){
-    var i = parseInt(t.dataset.row, 10), c = parseInt(t.dataset.col, 10);
-    if(state.rows[i] && COLS[c] !== undefined) state.rows[i][COLS[c]] = t.value;
+  function touchRow(i){
+    if(state.rows[i]){ state.rows[i].ts = now(); }
+    updateStats();
+    save();
+    queuePush();
   }
 
-  /* ---------- 图片 ---------- */
+  /* ================= 草稿区 ================= */
+
+  function renderDrafts(){
+    var box = $('draftList');
+    if(!state.drafts.length){
+      box.innerHTML = '<div class="empty">还没有草稿。上面随手记一句，点「添加到草稿」就行。</div>';
+      updateStats();
+      return;
+    }
+    var list = state.drafts.slice().sort(function(a, b){ return b.ts - a.ts; });
+    var html = '', i, d;
+    for(i=0;i<list.length;i++){
+      d = list[i];
+      html += '<div class="draft" data-id="' + esc(d.id) + '">';
+      html += '<div class="body"><div class="txt">' + esc(d.text) + '</div>';
+      html += '<div class="time">' + hhmm(d.ts) + '</div></div>';
+      html += '<div class="ops">';
+      html += '<button data-act="toRow" data-id="' + esc(d.id) + '">转入表格</button>';
+      html += '<button data-act="delDraft" data-id="' + esc(d.id) + '" class="danger">删除</button>';
+      html += '</div></div>';
+    }
+    box.innerHTML = html;
+    updateStats();
+  }
+
+  function addDraft(){
+    var ta = $('draftText');
+    var txt = String(ta.value || '').trim();
+    if(!txt){ toast('先写点什么再添加'); ta.focus(); return; }
+    state.drafts.push({ id: uid(), text: txt, ts: now() });
+    ta.value = '';
+    renderDrafts(); save(); queuePush();
+    toast('已加入草稿');
+  }
+
+  function draftToRow(id){
+    var i, d = null;
+    for(i=0;i<state.drafts.length;i++){ if(state.drafts[i].id === id){ d = state.drafts[i]; break; } }
+    if(!d) return;
+    state.draftTombs[d.id] = now();
+    var firstLine = d.text.split(LF)[0].trim();
+    var name = firstLine.length > 30 ? firstLine.slice(0, 30) : firstLine;
+    var row = mkRow({ name: name, note: d.text });
+    var emptyIdx = -1;
+    for(i=0;i<state.rows.length;i++){ if(isBlankRow(state.rows[i])){ emptyIdx = i; break; } }
+    if(emptyIdx >= 0) state.rows[emptyIdx] = row;
+    else state.rows.push(row);
+    for(i=0;i<state.drafts.length;i++){ if(state.drafts[i].id === id){ state.drafts.splice(i, 1); break; } }
+    renderDrafts(); render(); save(); queuePush();
+    switchView('table');
+    toast('已转入表格');
+  }
+
+  function delDraft(id){
+    for(var i=0;i<state.drafts.length;i++){
+      if(state.drafts[i].id === id){
+        state.drafts.splice(i, 1);
+        state.draftTombs[id] = now();
+        renderDrafts(); save(); queuePush();
+        toast('草稿已删除');
+        return;
+      }
+    }
+  }
+
+  /* ================= 图片 ================= */
 
   function compressImage(file, cb){
     var reader = new FileReader();
     reader.onload = function(){
       var img = new Image();
       img.onload = function(){
-        var MAX = 900;
+        var MAX = 800;
         var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
         var scale = Math.min(1, MAX / Math.max(w, h));
         var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
@@ -450,7 +691,7 @@
         cx.fillRect(0, 0, cw, ch);
         cx.drawImage(img, 0, 0, cw, ch);
         var out;
-        try { out = cv.toDataURL('image/jpeg', 0.72); } catch(e){ out = String(reader.result); }
+        try { out = cv.toDataURL('image/jpeg', 0.65); } catch(e){ out = String(reader.result); }
         cb(out);
       };
       img.onerror = function(){ cb(String(reader.result)); };
@@ -463,26 +704,37 @@
   function attachPhoto(index, dataUrl){
     if(!state.rows[index]) return;
     state.rows[index].photo = dataUrl;
-    render();
-    save();
+    state.rows[index].photoTs = now();
+    state.rows[index].ts = now();
+    render(); save();
+    mqttPublish({ t:'photo', from:DEV, rowId:state.rows[index].id, data:dataUrl, ts:state.rows[index].photoTs });
     toast('照片已添加');
   }
 
   function openLightbox(src){
-    var lb = $('lightbox');
     $('lbImg').src = src;
-    lb.classList.add('show');
+    $('lightbox').classList.add('show');
   }
+
+  /* ================= 表格交互 ================= */
 
   var tbody = $('tbody');
 
   tbody.addEventListener('input', function(e){
     var t = e.target;
     if(!t || !t.classList || !t.classList.contains('cell')) return;
-    syncCell(t);
-    paintAreas();
-    updateStats();
-    save();
+    var i = parseInt(t.dataset.row, 10), c = parseInt(t.dataset.col, 10);
+    if(!state.rows[i] || COLS[c] === undefined) return;
+    state.rows[i][COLS[c]] = t.value;
+    touchRow(i);
+  });
+
+  tbody.addEventListener('focusout', function(e){
+    var t = e.target;
+    if(t && t.classList && t.classList.contains('cell') && pendingRender){
+      pendingRender = false;
+      render();
+    }
   });
 
   tbody.addEventListener('click', function(e){
@@ -505,21 +757,29 @@
     }
     if(act === 'delPhoto'){
       if(!confirm('删除这张照片？')) return;
-      state.rows[i].photo = '';
+      var row = state.rows[i];
+      if(row){
+        row.photo = '';
+        row.photoTs = now();
+        row.ts = now();
+        mqttPublish({ t:'photo', from:DEV, rowId:row.id, data:'', ts:row.photoTs });
+      }
       render(); save();
       toast('照片已删除');
       return;
     }
     if(act === 'del'){
+      var gone = state.rows[i];
+      if(gone){ state.tombs[gone.id] = now(); }
       state.rows.splice(i, 1);
       if(!state.rows.length) state.rows.push(blankRow());
-      render(); save();
+      render(); save(); queuePush();
     } else if(act === 'up' && i > 0){
       var a = state.rows[i - 1]; state.rows[i - 1] = state.rows[i]; state.rows[i] = a;
-      render(); save();
+      render(); save(); queuePush();
     } else if(act === 'down' && i < state.rows.length - 1){
       var b = state.rows[i + 1]; state.rows[i + 1] = state.rows[i]; state.rows[i] = b;
-      render(); save();
+      render(); save(); queuePush();
     }
   });
 
@@ -537,7 +797,6 @@
   tbody.addEventListener('paste', function(e){
     var cd = e.clipboardData || window.clipboardData;
     if(!cd) return;
-
     var files = cd.files;
     if(files && files.length && files[0] && String(files[0].type).indexOf('image') === 0){
       e.preventDefault();
@@ -546,7 +805,6 @@
       compressImage(files[0], function(u){ attachPhoto(idx, u); });
       return;
     }
-
     var text = cd.getData('text');
     if(!text) return;
     if(text.indexOf(TAB) === -1 && text.indexOf(LF) === -1) return;
@@ -566,8 +824,9 @@
         if(ci >= COLS.length || COLS[ci] === 'photo') break;
         state.rows[ri][COLS[ci]] = cells[j].trim();
       }
+      state.rows[ri].ts = now();
     }
-    render(); save();
+    render(); save(); queuePush();
     toast('已粘贴 ' + lines.length + ' 行数据');
   });
 
@@ -584,12 +843,23 @@
 
   $('lightbox').addEventListener('click', function(){ this.classList.remove('show'); });
 
-  /* ---------- 导入 / 导出 ---------- */
+  $('draftList').addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if(!el) return;
+    if(el.dataset.act === 'toRow') draftToRow(el.dataset.id);
+    else if(el.dataset.act === 'delDraft') delDraft(el.dataset.id);
+  });
+
+  $('btnDraftAdd').onclick = addDraft;
+  $('draftText').addEventListener('keydown', function(e){
+    if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); addDraft(); }
+  });
+
+  /* ================= CSV ================= */
 
   function qcell(v){
     return '"' + String(v === null || v === undefined ? '' : v).split('"').join('""') + '"';
   }
-
   function dataRows(){
     var out = [], tq = 0, ta = 0, seq = 0, i;
     for(i=0;i<state.rows.length;i++){
@@ -601,7 +871,6 @@
     }
     return { list:out, qty:tq, area:ta };
   }
-
   function buildCsv(){
     var L = [], d = dataRows(), i, row, r;
     L.push([qcell('项目/区域'), qcell(state.meta.project), qcell('调查日期'), qcell(state.meta.date)].join(','));
@@ -617,12 +886,10 @@
     L.push([qcell('合计'),'','','','', qcell(round2(d.qty)), qcell(round2(d.area)), '', ''].join(','));
     return BOM + L.join(CR + LF);
   }
-
   function stamp(){
     var d = new Date();
     return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes());
   }
-
   function exportCsv(){
     try {
       var blob = new Blob([buildCsv()], { type:'text/csv;charset=utf-8;' });
@@ -636,7 +903,6 @@
       toast('已导出，用 Excel / WPS 打开即可');
     } catch(err){ alert('导出失败：' + err.message); }
   }
-
   function buildTsv(){
     var rows = [], d = dataRows(), i, r;
     rows.push(['序号','植物名称','树高(m)','胸径(cm)','冠幅(m)','数量','面积(㎡)','备注']);
@@ -647,7 +913,6 @@
     rows.push(['合计','','','','', round2(d.qty), round2(d.area), '']);
     return rows.map(function(a){ return a.join(TAB); }).join(LF);
   }
-
   function legacyCopy(text){
     var ta = document.createElement('textarea');
     ta.value = text;
@@ -659,16 +924,11 @@
     document.body.removeChild(ta);
     toast(ok ? '已复制，可直接粘贴到 Excel / WPS' : '复制失败，请改用「导出 Excel(CSV)」');
   }
-
-  function copyTable(){
-    var text = buildTsv();
+  function copyText(text, okMsg){
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(function(){
-        toast('已复制，可直接粘贴到 Excel / WPS');
-      }, function(){ legacyCopy(text); });
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, function(){ legacyCopy(text); });
     } else legacyCopy(text);
   }
-
   function parseCsv(text){
     var rows = [], cur = [], val = '', inQ = false, i, ch;
     for(i=0;i<text.length;i++){
@@ -688,7 +948,6 @@
     if(val !== '' || cur.length){ cur.push(val); rows.push(cur); }
     return rows;
   }
-
   function applyImport(rows){
     var hi = -1, i;
     for(i=0;i<rows.length;i++){
@@ -702,23 +961,337 @@
       if(!r || !r.length) continue;
       if(String(r[0] || '').trim().indexOf('合计') === 0) break;
       if(r.join('').trim() === '') continue;
-      var o = blankRow();
-      o.name   = String(r[offset] || '').trim();
-      o.height = String(r[offset + 1] || '').trim();
-      o.dbh    = String(r[offset + 2] || '').trim();
-      o.crown  = String(r[offset + 3] || '').trim();
-      o.qty    = String(r[offset + 4] || '').trim();
-      o.area   = String(r[offset + 5] || '').trim();
-      o.note   = String(r[offset + 6] || '').trim();
-      out.push(o);
+      out.push(mkRow({
+        name: String(r[offset] || '').trim(),
+        height: String(r[offset + 1] || '').trim(),
+        dbh: String(r[offset + 2] || '').trim(),
+        crown: String(r[offset + 3] || '').trim(),
+        qty: String(r[offset + 4] || '').trim(),
+        area: String(r[offset + 5] || '').trim(),
+        note: String(r[offset + 6] || '').trim()
+      }));
     }
     if(!out.length){ alert('没有识别到数据行，请确认 CSV 表头包含「植物名称」。'); return; }
+    for(i=0;i<state.rows.length;i++){ state.tombs[state.rows[i].id] = now(); }
     state.rows = out;
-    render(); save();
+    render(); save(); queuePush();
     toast('已导入 ' + out.length + ' 行数据');
   }
 
-  /* ---------- 按钮 ---------- */
+  /* ================= MQTT 客户端 ================= */
+
+  var mqtt = { ws:null, on:false, topic:'', pingTimer:null, retryTimer:null, retry:0, want:false, seq:1, peers:{} };
+
+  function u8concat(list){
+    var len = 0, i;
+    for(i=0;i<list.length;i++) len += list[i].length;
+    var out = new Uint8Array(len), off = 0;
+    for(i=0;i<list.length;i++){ out.set(list[i], off); off += list[i].length; }
+    return out;
+  }
+  function encVarint(n){
+    var out = [];
+    do { var d = n % 128; n = Math.floor(n / 128); if(n > 0) d |= 128; out.push(d); } while(n > 0);
+    return new Uint8Array(out);
+  }
+  function encStr(s){
+    var b = new TextEncoder().encode(s);
+    var out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 255;
+    out[1] = b.length & 255;
+    out.set(b, 2);
+    return out;
+  }
+  function mqttFrame(type, flags, payload){
+    var head = new Uint8Array([(type << 4) | flags]);
+    return u8concat([head, encVarint(payload.length), payload]).buffer;
+  }
+  function mqttConnectFrame(cid){
+    var vh = u8concat([encStr('MQTT'), new Uint8Array([4, 2, 0, 60])]);
+    return mqttFrame(1, 0, u8concat([vh, encStr(cid)]));
+  }
+  function mqttSubFrame(topic){
+    var pid = new Uint8Array([0, 1]);
+    return mqttFrame(8, 2, u8concat([pid, encStr(topic), new Uint8Array([0])]));
+  }
+  function mqttPubFrame(topic, msg){
+    return mqttFrame(3, 0, u8concat([encStr(topic), new TextEncoder().encode(msg)]));
+  }
+
+  function setSyncDot(kind, text){
+    var d = $('syncDot');
+    d.className = 'dot ' + kind;
+    $('syncState').textContent = text;
+    var b = $('syncBadge');
+    if(kind === 'on'){ b.hidden = false; b.textContent = '●'; }
+    else if(kind === 'wait'){ b.hidden = false; b.textContent = '…'; }
+    else b.hidden = true;
+  }
+
+  function roomTopic(room){ return 'zhiwu-diaocha/' + room.toLowerCase() + '/v1'; }
+
+  function mqttConnect(room){
+    if(!room){ toast('请先填写房间码'); return; }
+    mqtt.want = true;
+    mqtt.room = room;
+    mqtt.topic = roomTopic(room);
+    if(mqtt.ws){
+      try { mqtt.ws.close(); } catch(e){}
+      mqtt.ws = null;
+    }
+    setSyncDot('wait', '连接中…');
+    var ws;
+    try { ws = new WebSocket(BROKER, 'mqtt'); }
+    catch(e){ setSyncDot('off', '无法连接中继服务器'); mqtt.want = false; return; }
+    ws.binaryType = 'arraybuffer';
+    mqtt.ws = ws;
+
+    ws.onopen = function(){
+      ws.send(mqttConnectFrame('zw' + DEV + Math.floor(Math.random() * 9999)));
+    };
+    ws.onmessage = function(ev){
+      try { mqttParse(new Uint8Array(ev.data)); } catch(e){}
+    };
+    ws.onclose = function(){
+      mqtt.on = false;
+      stopPing();
+      if(mqtt.want){
+        setSyncDot('wait', '连接断开，' + Math.min(30, 2 + mqtt.retry * 2) + ' 秒后重试');
+        mqtt.retry++;
+        if(mqtt.retryTimer) clearTimeout(mqtt.retryTimer);
+        mqtt.retryTimer = setTimeout(function(){ mqttConnect(mqtt.room); },
+          Math.min(30000, 2000 * mqtt.retry));
+      } else {
+        setSyncDot('off', '未连接');
+      }
+    };
+    ws.onerror = function(){};
+
+    mqtt.peers = {};
+    renderSyncPanel();
+  }
+
+  function mqttParse(bytes){
+    var pos = 0;
+    while(pos < bytes.length){
+      var type = bytes[pos] >> 4;
+      pos++;
+      var mult = 1, len = 0, d;
+      do { d = bytes[pos++]; len += (d & 127) * mult; mult *= 128; } while(d & 128);
+      var body = bytes.subarray(pos, pos + len);
+      pos += len;
+      if(type === 2){           // CONNACK
+        mqtt.on = true;
+        mqtt.retry = 0;
+        mqtt.ws.send(mqttSubFrame(mqtt.topic));
+        setSyncDot('on', '已连接 · 房间 ' + mqtt.room + ' · ' + mqtt.topic);
+        startPing();
+        sendHello();
+        queuePush();
+        renderSyncPanel();
+      } else if(type === 3){    // PUBLISH qos0
+        var tl = (body[0] << 8) | body[1];
+        var topic = new TextDecoder('utf-8').decode(body.subarray(2, 2 + tl));
+        var payload = new TextDecoder('utf-8').decode(body.subarray(2 + tl));
+        onMessage(topic, payload);
+      }
+    }
+  }
+
+  function startPing(){
+    stopPing();
+    mqtt.pingTimer = setInterval(function(){
+      if(mqtt.ws && mqtt.ws.readyState === 1){
+        try { mqtt.ws.send(mqttFrame(12, 0, new Uint8Array(0))); } catch(e){}
+      }
+    }, 30000);
+  }
+  function stopPing(){
+    if(mqtt.pingTimer){ clearInterval(mqtt.pingTimer); mqtt.pingTimer = null; }
+  }
+
+  function mqttPublish(obj){
+    if(!mqtt.on || !mqtt.ws || mqtt.ws.readyState !== 1) return false;
+    try {
+      mqtt.ws.send(mqttPubFrame(mqtt.topic, JSON.stringify(obj)));
+      return true;
+    } catch(e){ return false; }
+  }
+
+  var pushT = null;
+  function queuePush(){
+    if(!mqtt.on) return;
+    if(pushT) clearTimeout(pushT);
+    pushT = setTimeout(pushSnapshot, 400);
+  }
+
+  function pushSnapshot(){
+    if(inRemote) return;
+    var rows = [], i, r;
+    for(i=0;i<state.rows.length;i++){
+      r = state.rows[i];
+      if(isBlankRow(r)) continue;
+      rows.push({ id:r.id, name:r.name, height:r.height, dbh:r.dbh, crown:r.crown,
+                  qty:r.qty, area:r.area, note:r.note, ts:r.ts,
+                  hasPhoto: !!r.photo, photoTs: r.photoTs || 0 });
+    }
+    mqttPublish({
+      t:'state', from:DEV, ts:now(), metaTs:state.metaTs,
+      meta:state.meta, mode:state.mode, rows:rows,
+      drafts:state.drafts, tombs:state.tombs, draftTombs:state.draftTombs
+    });
+  }
+
+  function sendHello(){
+    mqttPublish({ t:'hi', from:DEV, name:state.deviceName || '设备', ts:now() });
+  }
+
+  function onMessage(topic, payload){
+    var msg;
+    try { msg = JSON.parse(payload); } catch(e){ return; }
+    if(!msg || msg.from === DEV) return;
+
+    if(msg.t === 'hi'){
+      mqtt.peers[msg.from] = { name: msg.name || '设备', ts: now() };
+      renderSyncPanel();
+      pushSnapshot();
+      return;
+    }
+    if(msg.t === 'state'){ mqtt.peers[msg.from] = mqtt.peers[msg.from] || { name:'设备', ts:now() }; mqtt.peers[msg.from].ts = now(); applyRemoteState(msg); renderSyncPanel(); return; }
+    if(msg.t === 'photo'){ applyRemotePhoto(msg); return; }
+  }
+
+  function applyRemoteState(msg){
+    inRemote = true;
+    var changed = false, i, j, remote, local, idx;
+
+    if(msg.meta && (msg.metaTs || 0) > (state.metaTs || 0)){
+      state.meta = {
+        project: msg.meta.project || '', date: msg.meta.date || '',
+        surveyor: msg.meta.surveyor || '', note: msg.meta.note || ''
+      };
+      state.metaTs = msg.metaTs;
+      changed = true;
+    }
+    if(msg.mode && (msg.metaTs || 0) > (state.metaTs || 0)){ state.mode = msg.mode; changed = true; }
+
+    var rms = msg.rows || [];
+    for(i=0;i<rms.length;i++){
+      remote = rms[i];
+      if(!remote || !remote.id) continue;
+      if(!remote.name && !remote.height && !remote.dbh && !remote.crown && !remote.qty && !remote.note) continue;
+      if((state.tombs[remote.id] || 0) >= (remote.ts || 0)) continue;
+      local = findRow(remote.id);
+      if(!local){
+        var nr = mkRow(remote);
+        nr.id = remote.id;
+        nr.ts = remote.ts || now();
+        nr.photo = '';
+        nr.photoTs = remote.photoTs || 0;
+        var slot = -1;
+        for(j = 0; j < state.rows.length; j++){
+          if(isBlankRow(state.rows[j])){ slot = j; break; }
+        }
+        if(slot >= 0) state.rows[slot] = nr;
+        else state.rows.push(nr);
+        changed = true;
+      } else if((remote.ts || 0) > (local.ts || 0)){
+        local.name = remote.name || '';
+        local.height = remote.height || '';
+        local.dbh = remote.dbh || '';
+        local.crown = remote.crown || '';
+        local.qty = remote.qty || '';
+        local.note = remote.note || '';
+        local.ts = remote.ts;
+        if(!state.mode || state.mode !== 'manual') local.area = remote.area || '';
+        changed = true;
+      }
+    }
+
+    var tombs = msg.tombs || {};
+    for(j in tombs){
+      var t = tombs[j];
+      if(t > (state.tombs[j] || 0)){
+        state.tombs[j] = t;
+        idx = findIdx(j);
+        if(idx >= 0 && (state.rows[idx].ts || 0) < t){ state.rows.splice(idx, 1); changed = true; }
+      }
+    }
+
+    var dtombs = msg.draftTombs || {};
+    for(j in dtombs){
+      if(dtombs[j] > (state.draftTombs[j] || 0)){
+        state.draftTombs[j] = dtombs[j];
+        for(i = state.drafts.length - 1; i >= 0; i--){
+          if(state.drafts[i].id === j){ state.drafts.splice(i, 1); changed = true; }
+        }
+      }
+    }
+
+    var rds = msg.drafts || [];
+    for(i=0;i<rds.length;i++){
+      var d = rds[i];
+      if(!d || !d.id) continue;
+      if(state.draftTombs[d.id]) continue;
+      var has = false;
+      for(j=0;j<state.drafts.length;j++){ if(state.drafts[j].id === d.id){ has = true; break; } }
+      if(!has){ state.drafts.push({ id:d.id, text:d.text, ts:d.ts }); changed = true; }
+    }
+
+    if(!state.rows.length) state.rows.push(blankRow());
+
+    if(changed){
+      save();
+      if(currentView === 'table') renderIfIdle();
+      if(currentView === 'draft') renderDrafts();
+      updateStats();
+    }
+    inRemote = false;
+  }
+
+  function applyRemotePhoto(msg){
+    var row = findRow(msg.rowId);
+    if(!row) return;
+    if((msg.ts || 0) <= (row.photoTs || 0)) return;
+    if(msg.data && msg.data.length > MAX_SYNC_PHOTO) return;
+    row.photo = msg.data || '';
+    row.photoTs = msg.ts;
+    save();
+    if(currentView === 'table') renderIfIdle();
+    updateStats();
+  }
+
+  function renderSyncPanel(){
+    $('roomCode').value = state.room || '';
+    $('deviceName').value = state.deviceName || '';
+    var link = state.room ? (location.origin + location.pathname + '#room=' + encodeURIComponent(state.room)) : '';
+    $('shareLink').value = link;
+    var box = $('peers');
+    var ids = Object.keys(mqtt.peers);
+    var html = '<span class="peer me">我：' + esc(state.deviceName || '本机') + '</span>';
+    for(var i=0;i<ids.length;i++){
+      if(now() - mqtt.peers[ids[i]].ts > 120000) continue;
+      html += '<span class="peer">' + esc(mqtt.peers[ids[i]].name) + '</span>';
+    }
+    box.innerHTML = html;
+    $('btnConnect').disabled = mqtt.want && mqtt.on;
+    $('btnDisconnect').disabled = !mqtt.want;
+    if(!mqtt.want && !mqtt.on) setSyncDot('off', '未连接');
+  }
+
+  function disconnect(){
+    mqtt.want = false;
+    if(mqtt.retryTimer){ clearTimeout(mqtt.retryTimer); mqtt.retryTimer = null; }
+    stopPing();
+    if(mqtt.ws){ try { mqtt.ws.close(); } catch(e){} mqtt.ws = null; }
+    mqtt.on = false;
+    mqtt.peers = {};
+    setSyncDot('off', '未连接');
+    renderSyncPanel();
+    toast('已断开同步');
+  }
+
+  /* ================= 按钮 ================= */
 
   $('btnAdd').onclick = addRow;
   $('fabAdd').onclick = addRow;
@@ -732,23 +1305,22 @@
       ['红花檵木','0.8','','1.0','60','','色块，高30-40cm']
     ];
     state.rows = demo.map(function(d){
-      var o = blankRow();
-      o.name = d[0]; o.height = d[1]; o.dbh = d[2]; o.crown = d[3]; o.qty = d[4]; o.area = d[5]; o.note = d[6];
-      return o;
+      return mkRow({ name:d[0], height:d[1], dbh:d[2], crown:d[3], qty:d[4], area:d[5], note:d[6] });
     });
     while(state.rows.length < 8) state.rows.push(blankRow());
-    render(); save();
+    render(); save(); queuePush();
     toast('已载入示例数据，可修改或清空');
   };
 
   $('btnCsv').onclick = exportCsv;
-  $('btnCopy').onclick = copyTable;
-  $('btnPrint').onclick = function(){ window.print(); };
+  $('btnCopy').onclick = function(){ copyText(buildTsv(), '已复制，可直接粘贴到 Excel / WPS'); };
+  $('btnPrint').onclick = function(){ switchView('table'); setTimeout(function(){ window.print(); }, 60); };
   $('btnClear').onclick = function(){
     if(!confirm('确定清空所有记录吗（含照片）？建议先导出备份。')) return;
+    for(var i=0;i<state.rows.length;i++){ state.tombs[state.rows[i].id] = now(); }
     state.rows = [];
-    for(var i=0;i<6;i++) state.rows.push(blankRow());
-    render(); save();
+    for(var j=0;j<6;j++) state.rows.push(blankRow());
+    render(); save(); queuePush();
     toast('已清空');
   };
 
@@ -766,23 +1338,98 @@
     reader.readAsText(f, 'utf-8');
   });
 
-  /* ---------- 表头信息与算法 ---------- */
-
   var META_MAP = { project:'mProject', date:'mDate', surveyor:'mSurveyor', note:'mNote' };
   Object.keys(META_MAP).forEach(function(k){
     var el = $(META_MAP[k]);
     el.value = state.meta[k] || '';
-    el.addEventListener('input', function(){ state.meta[k] = el.value; save(); });
+    el.addEventListener('input', function(){
+      state.meta[k] = el.value;
+      state.metaTs = now();
+      save(); queuePush();
+    });
   });
 
   var modeSel = $('areaMode');
-  modeSel.addEventListener('change', function(){ state.mode = modeSel.value; render(); save(); });
+  modeSel.addEventListener('change', function(){
+    state.mode = modeSel.value;
+    state.metaTs = now();
+    render(); save(); queuePush();
+  });
 
-  /* ---------- 启动 ---------- */
+  var btns = document.querySelectorAll('.tabs button');
+  for(var bi=0; bi<btns.length; bi++){
+    btns[bi].addEventListener('click', function(){ switchView(this.dataset.view); });
+  }
+
+  $('btnRoomGen').onclick = function(){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    for(var i=0;i<6;i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    state.room = out;
+    $('roomCode').value = out;
+    save();
+    renderSyncPanel();
+    toast('房间码已生成：' + out);
+  };
+  $('roomCode').addEventListener('input', function(){
+    state.room = this.value.trim().toUpperCase();
+    this.value = state.room;
+    save(); renderSyncPanel();
+  });
+  $('deviceName').addEventListener('input', function(){
+    state.deviceName = this.value.trim();
+    state.metaTs = state.metaTs;
+    save();
+    if(mqtt.on) sendHello();
+  });
+  $('btnConnect').onclick = function(){
+    state.room = $('roomCode').value.trim().toUpperCase();
+    if(!state.room){ toast('请先填房间码或点「随机生成」'); return; }
+    save();
+    mqttConnect(state.room);
+  };
+  $('btnDisconnect').onclick = disconnect;
+  $('btnCopyLink').onclick = function(){
+    var link = $('shareLink').value;
+    if(!link){ toast('先填房间码并连接，再复制链接'); return; }
+    copyText(link, '共享链接已复制，发给另一台设备即可');
+  };
+  $('shareLink').addEventListener('focus', function(){ this.select(); });
+
+  window.addEventListener('online', function(){ if(mqtt.want && !mqtt.on) mqttConnect(mqtt.room); });
+  window.addEventListener('beforeprint', function(){ switchView('table'); });
+  window.addEventListener('hashchange', checkHashRoom);
+  setInterval(function(){ if(mqtt.on) sendHello(); }, 20000);
+  setInterval(function(){ if(currentView === 'sync') renderSyncPanel(); }, 5000);
+
+  function checkHashRoom(){
+    var h = location.hash || '';
+    var i = h.indexOf('room=');
+    if(i >= 0){
+      var r = decodeURIComponent(h.slice(i + 5)).split('&')[0].toUpperCase();
+      if(r){
+        state.room = r;
+        $('roomCode').value = r;
+        save();
+        if(!mqtt.on) mqttConnect(r);
+        switchView('sync');
+        toast('已加入房间 ' + r);
+      }
+    }
+  }
+
+  /* ================= 启动 ================= */
   load();
   modeSel.value = state.mode;
   Object.keys(META_MAP).forEach(function(k){ $(META_MAP[k]).value = state.meta[k] || ''; });
+  $('roomCode').value = state.room || '';
+  $('deviceName').value = state.deviceName || '';
   render();
+  renderDrafts();
+  renderSyncPanel();
+  if(window.innerWidth > 820) switchView('table');
+  setTimeout(function(){
+    if(location.hash && location.hash.indexOf('room=') >= 0) checkHashRoom();
+  }, 300);
 })();
 </script>
 </body>
