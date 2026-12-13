@@ -394,7 +394,7 @@
     <div class="panel">
       <div class="row2">
         <label class="field">
-          <span>房间码（同一房间的设备数据互通）</span>
+          <span>云端房间码（同一房间的设备实时共享，换手机也能取回）</span>
           <input id="roomCode" placeholder="点下面「随机生成」" maxlength="16" autocomplete="off" />
         </label>
         <label class="field">
@@ -405,9 +405,10 @@
 
       <div class="sync-actions">
         <button id="btnRoomGen">随机生成房间码</button>
-        <button id="btnConnect" class="primary">连接</button>
+        <button id="btnConnect" class="primary">连接云端</button>
         <button id="btnDisconnect" disabled>断开</button>
         <button id="btnCopyLink">复制共享链接</button>
+        <button id="btnSaveCloud">立即上传到云端</button>
       </div>
 
       <div class="status">
@@ -422,12 +423,14 @@
       <div class="peers" id="peers"></div>
 
       <p class="sync-note">
-        <b>怎么用：</b>在 A 手机上生成房间码 → 点「连接」→ 把共享链接发给 B 手机 →
+        <b>怎么用：</b>在 A 手机上生成房间码 → 点「连接云端」→ 把共享链接发给 B 手机 →
         B 打开链接即自动连上同一房间。之后任何一台设备改了表格或草稿，另一台 <b>1 秒内</b>自动刷新。<br />
-        <b>原理：</b>走公共 MQTT 中继（broker.emqx.io），不需要注册账号；房间码相当于密码，
-        请发给可信的人。数据本身仍以本机浏览器存储为主，中继只负责转发。<br />
-        <b>注意：</b>多人同时改同一格时以最后修改的为准；照片同步体积较大，单张超过约
-        400KB 的照片只在拍照设备本地保留。
+        <b>云端保存：</b>点工具栏「💾 保存」= 把当前数据上传到云端房间；换手机只要输入同一个房间码，
+        就能把数据取回来。<br />
+        <b>原理：</b>走公共 MQTT 中继（broker.emqx.io）的保留消息，不需要注册账号；
+        房间码相当于密码，请发给可信的人。<br />
+        <b>注意：</b>云端快照保留在公共服务器上，中继服务不保证永久存储，重要数据请仍用
+        「导出 Excel(CSV)」备份；照片不同步，单张超过约 400KB 的照片只在拍照设备本地保留。
       </p>
     </div>
   </section>
@@ -1301,8 +1304,8 @@
     var pid = new Uint8Array([0, 1]);
     return mqttFrame(8, 2, u8concat([pid, encStr(topic), new Uint8Array([0])]));
   }
-  function mqttPubFrame(topic, msg){
-    return mqttFrame(3, 0, u8concat([encStr(topic), new TextEncoder().encode(msg)]));
+  function mqttPubFrame(topic, msg, retain){
+    return mqttFrame(3, retain ? 1 : 0, u8concat([encStr(topic), new TextEncoder().encode(msg)]));
   }
 
   function setSyncDot(kind, text){
@@ -1371,10 +1374,11 @@
         mqtt.on = true;
         mqtt.retry = 0;
         mqtt.ws.send(mqttSubFrame(mqtt.topic));
-        setSyncDot('on', '已连接 · 房间 ' + mqtt.room + ' · ' + mqtt.topic);
+        setSyncDot('on', '已连接云端 · 房间 ' + mqtt.room);
         startPing();
         sendHello();
-        queuePush();
+        // 订阅后会收到 retained 快照；等一下再推本地，避免覆盖云端最新数据
+        setTimeout(function(){ queuePush(); }, 2500);
         renderSyncPanel();
       } else if(type === 3){    // PUBLISH qos0
         var tl = (body[0] << 8) | body[1];
@@ -1397,10 +1401,12 @@
     if(mqtt.pingTimer){ clearInterval(mqtt.pingTimer); mqtt.pingTimer = null; }
   }
 
-  function mqttPublish(obj){
+  function mqttPublish(obj, retain){
     if(!mqtt.on || !mqtt.ws || mqtt.ws.readyState !== 1) return false;
     try {
-      mqtt.ws.send(mqttPubFrame(mqtt.topic, JSON.stringify(obj)));
+      var s = JSON.stringify(obj);
+      if(s.length > 60000) return false;
+      mqtt.ws.send(mqttPubFrame(mqtt.topic, s, retain));
       return true;
     } catch(e){ return false; }
   }
@@ -1425,8 +1431,9 @@
     mqttPublish({
       t:'state', from:DEV, ts:now(), metaTs:state.metaTs,
       meta:state.meta, mode:state.mode, rows:rows,
-      drafts:state.drafts, tombs:state.tombs, draftTombs:state.draftTombs
-    });
+      drafts:state.drafts, tombs:state.tombs, draftTombs:state.draftTombs,
+      cloud:true
+    }, true);
   }
 
   function sendHello(){
@@ -1674,7 +1681,59 @@
     dl.innerHTML = html;
   })();
 
-  $('btnSave').onclick = function(){ saveNow(true); };
+  $('btnSave').onclick = function(){
+    saveNow(false);
+    if(mqtt.on){
+      pushSnapshotNow();
+      toast('已保存到云端 · 其他设备可实时看到');
+      setSaveState('ok', '云端已保存 ' + hhmm(now()));
+    } else {
+      ensureCloud(function(ok){
+        if(ok){
+          pushSnapshotNow();
+          toast('已保存到云端 · 其他设备可实时看到');
+          setSaveState('ok', '云端已保存 ' + hhmm(now()));
+        } else {
+          toast('云端连接失败，已保存到本机');
+        }
+      });
+    }
+  };
+
+  function pushSnapshotNow(){
+    if(pushT){ clearTimeout(pushT); pushT = null; }
+    pushSnapshot();
+  }
+
+  function ensureCloud(cb){
+    if(mqtt.on){ if(cb) cb(true); return; }
+    if(!state.room){
+      state.room = genRoom();
+      $('roomCode').value = state.room;
+      save();
+    }
+    setSaveState('wait', '正在连接云端…');
+    var waited = 0;
+    mqttConnect(state.room);
+    var timer = setInterval(function(){
+      waited += 500;
+      if(mqtt.on){
+        clearInterval(timer);
+        setSaveState('ok', '已连接云端 · 房间 ' + state.room);
+        if(cb) cb(true);
+      } else if(waited > 12000){
+        clearInterval(timer);
+        setSaveState('err', '云端连接失败');
+        if(cb) cb(false);
+      }
+    }, 500);
+  }
+
+  function genRoom(){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    for(var i=0;i<6;i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    return out;
+  }
 
   document.addEventListener('keydown', function(e){
     if((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')){
@@ -1766,8 +1825,7 @@
   }
 
   $('btnRoomGen').onclick = function(){
-    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
-    for(var i=0;i<6;i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    var out = genRoom();
     state.room = out;
     $('roomCode').value = out;
     save();
@@ -1790,6 +1848,14 @@
     if(!state.room){ toast('请先填房间码或点「随机生成」'); return; }
     save();
     mqttConnect(state.room);
+  };
+  $('btnSaveCloud').onclick = function(){
+    saveNow(false);
+    if(mqtt.on){ pushSnapshotNow(); toast('已上传到云端房间 ' + state.room); }
+    else ensureCloud(function(ok){
+      if(ok){ pushSnapshotNow(); toast('已上传到云端房间 ' + state.room); }
+      else toast('云端连接失败，请检查网络');
+    });
   };
   $('btnDisconnect').onclick = disconnect;
   $('btnCopyLink').onclick = function(){
@@ -1862,7 +1928,11 @@
     var blank = true, i;
     for(i=0;i<state.rows.length;i++){ if(!isBlankRow(state.rows[i])){ blank = false; break; } }
     if(!seen && blank && !(location.hash && location.hash.indexOf('room=') >= 0)) showWelcome();
-    if(location.hash && location.hash.indexOf('room=') >= 0) checkHashRoom();
+    if(location.hash && location.hash.indexOf('room=') >= 0){
+      checkHashRoom();
+    } else if(state.room){
+      mqttConnect(state.room);
+    }
   }, 300);
 })();
 </script>
