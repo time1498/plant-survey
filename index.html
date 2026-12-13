@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2f7d4f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>植物调查记录表</title>
+<style>
+  :root{
+    --green:#2f7d4f; --green-d:#22603c; --green-l:#e8f3ec; --green-x:#f4f9f5;
+    --line:#d9e6dd; --ink:#16241b; --muted:#6d8175; --bg:#eef3ef; --danger:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+  .wrap{max-width:1400px;margin:0 auto;padding:18px 18px 70px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#3f9a63,#2f7d4f);
+    display:grid;place-items:center;font-size:21px;color:#fff;box-shadow:0 4px 12px rgba(47,125,79,.25);flex:0 0 auto}
+  h1{margin:0;font-size:19px;letter-spacing:.5px}
+  .sub{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .tools{display:flex;flex-wrap:wrap;gap:8px}
+  button,.file{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:8px 13px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit;
+    transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  button:hover,.file:hover{border-color:var(--green);color:var(--green-d);background:var(--green-x)}
+  button.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--green-d);color:#fff}
+  button.danger{color:var(--danger)}
+  button.danger:hover{border-color:var(--danger);background:#fdf0ee;color:var(--danger)}
+  .file{position:relative;overflow:hidden}
+  .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    margin-bottom:12px;box-shadow:0 1px 2px rgba(22,36,27,.04)}
+  .meta{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:12px}
+  .meta label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+  .meta input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;
+    font-family:inherit;color:var(--ink);background:#fcfdfc;width:100%}
+  .meta input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,125,79,.12);background:#fff}
+  .calcbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .opt{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .opt select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:inherit;
+    font-size:12.5px;color:var(--ink);background:#fcfdfc;max-width:340px}
+  .stats{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--green-l);color:var(--green-d);border-radius:999px;padding:5px 12px;font-size:12.5px}
+  .chip b{font-size:13.5px;font-variant-numeric:tabular-nums}
+  .tablecard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(22,36,27,.04)}
+  .tablewrap{overflow:auto;max-height:calc(100vh - 310px);min-height:220px}
+  table{width:100%;border-collapse:separate;border-spacing:0;min-width:1120px}
+  thead th{position:sticky;top:0;z-index:3;background:var(--green);color:#fff;font-weight:600;
+    font-size:13px;padding:10px 8px;text-align:left;white-space:nowrap;border-right:1px solid rgba(255,255,255,.16)}
+  thead th small{font-weight:400;opacity:.8;font-size:11px;margin-left:3px}
+  th.c-idx{width:52px;text-align:center}
+  th.c-name{width:150px}
+  th.c-height{width:88px}
+  th.c-dbh{width:88px}
+  th.c-crown{width:88px}
+  th.c-qty{width:80px}
+  th.c-area{width:100px}
+  th.c-note{min-width:150px}
+  th.c-photo{width:100px;text-align:center}
+  th.c-act{width:112px;text-align:center}
+  tbody td{border-bottom:1px solid var(--line);border-right:1px solid #edf3ef;padding:0;vertical-align:middle}
+  tbody tr:nth-child(even) td{background:#fbfdfb}
+  tbody tr:hover td{background:var(--green-x)}
+  td.idx{text-align:center;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;background:#fafcfb}
+  .cell{width:100%;border:0;background:transparent;padding:8px 9px;font-family:inherit;font-size:13px;
+    color:var(--ink);outline:none;border-radius:0}
+  .cell:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--green);border-radius:6px}
+  .cell.ro{background:var(--green-l);color:#3d6b52;font-weight:600;cursor:not-allowed}
+  .cell::placeholder{color:#c3d2c8}
+  td.ph-cell{padding:4px}
+  .ph{display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;position:relative}
+  .thumb{width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--line);
+    cursor:zoom-in;display:block;background:#eef3ef}
+  .ph-add{border:1px dashed #b9cfc0;background:#f7fbf8;color:var(--green-d);border-radius:7px;
+    padding:5px 7px;font-size:12px;line-height:1.2}
+  .ph-add:hover{background:var(--green-l);border-color:var(--green)}
+  .ph-del{position:absolute;top:-6px;right:-4px;width:18px;height:18px;padding:0;border-radius:50%;
+    background:#fff;border:1px solid #e2c9c5;color:var(--danger);font-size:11px;line-height:1;
+    display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  tfoot td{background:var(--green-l);font-weight:700;padding:9px 8px;border-top:2px solid var(--green);
+    color:var(--green-d);font-variant-numeric:tabular-nums}
+  td.act{white-space:nowrap;text-align:center;padding:4px 2px}
+  .act button{padding:3px 7px;font-size:12px;border-radius:6px;margin:0 1px;line-height:1.2;background:#fff}
+  .act button:hover{background:var(--green-l)}
+  .hint{margin:10px 2px 0;font-size:12px;color:var(--muted);line-height:1.7}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#16241b;
+    color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
+    transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:88vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #lightbox{position:fixed;inset:0;background:rgba(12,20,15,.9);display:none;place-items:center;
+    z-index:200;padding:24px;cursor:zoom-out}
+  #lightbox.show{display:grid}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  #lightbox .cap{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-size:13px;opacity:.85}
+  .fab{display:none}
+
+  /* ---------- 手机版：卡片式 ---------- */
+  @media (max-width:820px){
+    .wrap{padding:12px 10px 96px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+    h1{font-size:16.5px}
+    .sub{font-size:11.5px}
+    .logo{width:38px;height:38px;font-size:18px;border-radius:10px}
+    .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+    .tools button,.tools .file{padding:9px 4px;font-size:11.5px;justify-content:center;width:100%;
+      min-width:0;white-space:normal;word-break:break-word;text-align:center;line-height:1.25;min-height:38px}
+    .meta{grid-template-columns:1fr 1fr;gap:8px}
+    .meta input{font-size:16px;padding:9px 10px}
+    .calcbar{gap:10px}
+    .opt{width:100%;min-width:0}
+    .opt select{flex:1;min-width:0;width:100%;max-width:none;font-size:13px}
+    .panel,.tablecard{min-width:0}
+    .stats{gap:6px}
+    .chip{padding:4px 10px;font-size:11.5px}
+    .tablewrap{max-height:none;overflow:visible}
+    .tablecard{background:transparent;border:0;box-shadow:none}
+    table{min-width:0;display:block}
+    thead{display:none}
+    tbody{display:block}
+    tbody tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;
+      margin:0 0 10px;padding:6px 10px 8px;box-shadow:0 1px 2px rgba(22,36,27,.05)}
+    tbody td{display:flex;align-items:center;gap:8px;border:0;border-bottom:1px dashed #eef3ef;
+      padding:6px 0;background:transparent !important}
+    tbody tr td:last-child{border-bottom:0}
+    tbody td::before{content:attr(data-label);flex:0 0 68px;color:var(--muted);font-size:12px}
+    td.idx{font-weight:700;color:var(--green-d);font-size:13px;border-bottom:1px solid #eef3ef}
+    td.idx::before{content:"序号"}
+    .cell{padding:6px 4px;font-size:16px;border-radius:8px;width:auto;flex:1 1 auto;min-width:0}
+    .cell:focus{padding:6px 6px}
+    .wrap,.topbar,.brand{max-width:100%;min-width:0}
+    .brand>div{min-width:0}
+    .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    td.ph-cell,td.act{justify-content:flex-start}
+    td.act{padding-top:8px}
+    .act button{padding:7px 14px;font-size:13px}
+    .ph-add{padding:7px 12px;font-size:13px}
+    .thumb{width:44px;height:44px}
+    tfoot{display:block;background:var(--green-l);border-radius:12px;padding:8px 12px;margin-top:4px}
+    tfoot tr{display:flex;flex-wrap:wrap;align-items:center}
+    tfoot td{display:inline-block;border:0;background:transparent;padding:2px 10px 2px 0}
+    tfoot td[colspan]{font-size:13px}
+    .hint{font-size:11.5px}
+    .fab{display:flex;position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
+      width:54px;height:54px;border-radius:50%;background:var(--green);color:#fff;border:0;
+      align-items:center;justify-content:center;font-size:27px;line-height:1;
+      box-shadow:0 8px 22px rgba(47,125,79,.42);z-index:50}
+    .fab:hover{background:var(--green-d)}
+  }
+  @media print{
+    body{background:#fff}
+    .tools,.hint,.toast,.fab,#lightbox{display:none !important}
+    .panel{box-shadow:none}
+    .wrap{max-width:none;padding:0}
+    .tablewrap{max-height:none;overflow:visible}
+    th.c-act,td.act{display:none}
+    thead th{background:#eef3ef !important;color:#000 !important;border:1px solid #999 !important}
+    tbody td,.cell{border:1px solid #ccc;background:#fff !important;box-shadow:none !important}
+    table{min-width:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🌿</div>
+      <div>
+        <h1>植物调查记录表</h1>
+        <p class="sub">名称 · 树高 · 胸径 · 冠幅 · 数量 · 面积 · 照片</p>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="btnAdd" class="primary">＋ 添加一行</button>
+      <button id="btnDemo">载入示例</button>
+      <button id="btnCsv">导出 Excel(CSV)</button>
+      <button id="btnCopy">复制表格</button>
+      <label class="file">导入 CSV<input id="fileImport" type="file" accept=".csv,text/csv" /></label>
+      <button id="btnPrint">打印 / 存 PDF</button>
+      <button id="btnClear" class="danger">清空</button>
+    </div>
+  </header>
+
+  <section class="panel meta">
+    <label><span>项目 / 区域</span><input id="mProject" placeholder="例：阳光花园一期 中庭绿化" /></label>
+    <label><span>调查日期</span><input id="mDate" type="date" /></label>
+    <label><span>调查人</span><input id="mSurveyor" placeholder="姓名" /></label>
+    <label><span>备注</span><input id="mNote" placeholder="天气 / 地块号 / 说明" /></label>
+  </section>
+
+  <section class="panel calcbar">
+    <div class="opt">
+      <span>面积计算</span>
+      <select id="areaMode">
+        <option value="circle">自动：圆形冠幅投影（0.7854 × 冠幅² × 数量）</option>
+        <option value="square">自动：方形冠幅投影（冠幅² × 数量）</option>
+        <option value="manual">手动填写面积</option>
+      </select>
+    </div>
+    <div class="stats">
+      <span class="chip">已填 <b id="stRows">0</b> 行</span>
+      <span class="chip">品种 <b id="stSpecies">0</b> 种</span>
+      <span class="chip">总数量 <b id="stQty">0</b></span>
+      <span class="chip">总面积 <b id="stArea">0</b> ㎡</span>
+      <span class="chip">照片 <b id="stPhoto">0</b> 张</span>
+    </div>
+  </section>
+
+  <div class="tablecard">
+    <div class="tablewrap">
+      <table id="grid">
+        <thead>
+          <tr>
+            <th class="c-idx">序号</th>
+            <th class="c-name">植物名称</th>
+            <th class="c-height">树高<small>m</small></th>
+            <th class="c-dbh">胸径<small>cm</small></th>
+            <th class="c-crown">冠幅<small>m</small></th>
+            <th class="c-qty">数量<small>株</small></th>
+            <th class="c-area">面积<small>㎡</small></th>
+            <th class="c-note">备注</th>
+            <th class="c-photo">照片</th>
+            <th class="c-act">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="5" style="padding-left:12px">合　计</td>
+            <td id="ftQty">0</td>
+            <td id="ftArea">0</td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <p class="hint">
+    ① 直接从 Excel / WPS 复制多行多列，粘贴到表格任意单元格即可自动填充。<br />
+    ② 面积随「冠幅 × 数量」实时计算，可在上方切换算法或改为手动填写。<br />
+    ③ 点「📷」拍照或选图，图片自动压缩后存入本机；点缩略图可放大查看。<br />
+    ④ 数据自动保存在本机浏览器，关掉网页再打开不会丢；备份请用「导出 Excel(CSV)」。
+  </p>
+</div>
+
+<button class="fab" id="fabAdd" aria-label="添加一行">＋</button>
+
+<div id="lightbox"><img id="lbImg" alt="照片" /><div class="cap">点击任意处关闭</div></div>
+<input id="filePhoto" type="file" accept="image/*" capture="environment" style="display:none" />
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'plant-survey-v1';
+  var LF  = String.fromCharCode(10);
+  var CR  = String.fromCharCode(13);
+  var TAB = String.fromCharCode(9);
+  var BOM = String.fromCharCode(0xFEFF);
+  var COLS = ['name','height','dbh','crown','qty','area','note','photo'];
+  var LABELS = { name:'植物名称', height:'树高(m)', dbh:'胸径(cm)', crown:'冠幅(m)',
+                 qty:'数量(株)', area:'面积(㎡)', note:'备注', photo:'照片' };
+  var AREA_IDX = 5;
+
+  var state = { meta:{project:'',date:'',surveyor:'',note:''}, mode:'circle', rows:[] };
+  var saveT = null, toastT = null, pendingRow = -1;
+
+  function $(id){ return document.getElementById(id); }
+  function blankRow(){ var o = {}, i; for(i=0;i<COLS.length;i++){ o[COLS[i]] = ''; } return o; }
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function toNum(v){
+    if(v === null || v === undefined) return 0;
+    var s = String(v).split(',').join('').split(' ').join('');
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+  function round2(n){ return Math.round(n * 100) / 100; }
+  function trimNum(n){ if(!isFinite(n) || n === 0) return '0'; return String(Math.round(n * 100) / 100); }
+  function esc(v){
+    return String(v === null || v === undefined ? '' : v)
+      .split('&').join('&amp;').split('<').join('&lt;')
+      .split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function isBlankRow(r){
+    for(var c=0;c<COLS.length;c++){ if(String(r[COLS[c]] || '').trim() !== '') return false; }
+    return true;
+  }
+
+  function toast(msg){
+    var t = $('toast');
+    if(!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    if(toastT) clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+  }
+
+  function save(){
+    if(saveT) clearTimeout(saveT);
+    saveT = setTimeout(function(){
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch(e){ toast('本机存储已满：请先导出备份，或删掉部分照片'); }
+    }, 250);
+  }
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o){
+          state.meta = o.meta || state.meta;
+          state.mode = o.mode || 'circle';
+          if(o.rows && o.rows.length){
+            state.rows = o.rows.map(function(r){
+              var b = blankRow();
+              for(var k in r){ if(Object.prototype.hasOwnProperty.call(r, k)) b[k] = r[k]; }
+              return b;
+            });
+          }
+        }
+      }
+    } catch(e){}
+    if(!state.rows.length){ for(var i=0;i<6;i++) state.rows.push(blankRow()); }
+    if(!state.meta.date){
+      var d = new Date();
+      state.meta.date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+  }
+
+  function render(){
+    var tb = $('tbody');
+    var html = '', i, c, r, k, ro, numCol, ph;
+    for(i=0;i<state.rows.length;i++){
+      r = state.rows[i];
+      html += '<tr data-row="' + i + '">';
+      html += '<td class="idx" data-label="序号">' + (i + 1) + '</td>';
+      for(c=0;c<COLS.length;c++){
+        k = COLS[c];
+        if(k === 'photo'){
+          html += '<td class="ph-cell" data-label="照片"><div class="ph">';
+          if(r.photo){
+            html += '<img class="thumb" src="' + esc(r.photo) + '" alt="植物照片" data-act="viewPhoto" data-row="' + i + '" />'
+                 +  '<button class="ph-del" data-act="delPhoto" data-row="' + i + '" title="删除照片">✕</button>';
+          } else {
+            html += '<button class="ph-add" data-act="addPhoto" data-row="' + i + '">📷 拍照</button>';
+          }
+          html += '</div></td>';
+          continue;
+        }
+        numCol = (k !== 'name' && k !== 'note');
+        ro = (k === 'area' && state.mode !== 'manual');
+        ph = (k === 'name') ? '植物名称' : '';
+        html += '<td class="td-' + k + '" data-label="' + LABELS[k] + '">';
+        html += '<input class="cell' + (ro ? ' ro' : '') + '" data-row="' + i + '" data-col="' + c + '" type="text"'
+             + (numCol ? ' inputmode="decimal"' : '')
+             + ' value="' + esc(r[k]) + '" placeholder="' + ph + '"'
+             + (ro ? ' readonly tabindex="-1"' : '') + ' />';
+        html += '</td>';
+      }
+      html += '<td class="act" data-label="操作">'
+           +  '<button data-act="up" title="上移">↑</button>'
+           +  '<button data-act="down" title="下移">↓</button>'
+           +  '<button data-act="del" title="删除此行">✕</button>'
+           +  '</td>';
+      html += '</tr>';
+    }
+    tb.innerHTML = html;
+    paintAreas();
+    updateStats();
+  }
+
+  function paintAreas(){
+    if(state.mode === 'manual') return;
+    var f = (state.mode === 'square') ? 1 : Math.PI / 4;
+    for(var i=0;i<state.rows.length;i++){
+      var r = state.rows[i];
+      var q = toNum(r.qty), cr = toNum(r.crown);
+      var v = (q > 0 && cr > 0) ? String(round2(q * f * cr * cr)) : '';
+      r.area = v;
+      var inp = document.querySelector('input[data-row="' + i + '"][data-col="' + AREA_IDX + '"]');
+      if(inp && inp.value !== v) inp.value = v;
+    }
+  }
+
+  function totals(){
+    var q = 0, a = 0;
+    for(var i=0;i<state.rows.length;i++){
+      q += toNum(state.rows[i].qty);
+      a += toNum(state.rows[i].area);
+    }
+    return { qty:q, area:a };
+  }
+
+  function updateStats(){
+    var t = totals(), seen = {}, n = 0, filled = 0, photos = 0, i;
+    for(i=0;i<state.rows.length;i++){
+      var nm = String(state.rows[i].name || '').trim();
+      if(nm && !seen[nm]){ seen[nm] = 1; n++; }
+      if(state.rows[i].photo) photos++;
+      if(!isBlankRow(state.rows[i])) filled++;
+    }
+    $('stRows').textContent = filled;
+    $('stSpecies').textContent = n;
+    $('stQty').textContent = trimNum(t.qty);
+    $('stArea').textContent = trimNum(round2(t.area));
+    $('stPhoto').textContent = photos;
+    $('ftQty').textContent = trimNum(t.qty);
+    $('ftArea').textContent = trimNum(round2(t.area));
+  }
+
+  function addRow(){
+    state.rows.push(blankRow());
+    render();
+    save();
+    var last = state.rows.length - 1;
+    var inp = document.querySelector('input[data-row="' + last + '"][data-col="0"]');
+    if(inp && window.innerWidth > 820) inp.focus();
+  }
+
+  function syncCell(t){
+    var i = parseInt(t.dataset.row, 10), c = parseInt(t.dataset.col, 10);
+    if(state.rows[i] && COLS[c] !== undefined) state.rows[i][COLS[c]] = t.value;
+  }
+
+  /* ---------- 图片 ---------- */
+
+  function compressImage(file, cb){
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var MAX = 900;
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        var scale = Math.min(1, MAX / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#ffffff';
+        cx.fillRect(0, 0, cw, ch);
+        cx.drawImage(img, 0, 0, cw, ch);
+        var out;
+        try { out = cv.toDataURL('image/jpeg', 0.72); } catch(e){ out = String(reader.result); }
+        cb(out);
+      };
+      img.onerror = function(){ cb(String(reader.result)); };
+      img.src = String(reader.result);
+    };
+    reader.onerror = function(){ toast('读取图片失败'); };
+    reader.readAsDataURL(file);
+  }
+
+  function attachPhoto(index, dataUrl){
+    if(!state.rows[index]) return;
+    state.rows[index].photo = dataUrl;
+    render();
+    save();
+    toast('照片已添加');
+  }
+
+  function openLightbox(src){
+    var lb = $('lightbox');
+    $('lbImg').src = src;
+    lb.classList.add('show');
+  }
+
+  var tbody = $('tbody');
+
+  tbody.addEventListener('input', function(e){
+    var t = e.target;
+    if(!t || !t.classList || !t.classList.contains('cell')) return;
+    syncCell(t);
+    paintAreas();
+    updateStats();
+    save();
+  });
+
+  tbody.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if(!el) return;
+    var act = el.dataset.act;
+    var tr = el.closest('tr');
+    var i = tr ? parseInt(tr.dataset.row, 10) : parseInt(el.dataset.row, 10);
+
+    if(act === 'addPhoto'){
+      pendingRow = i;
+      $('filePhoto').value = '';
+      $('filePhoto').click();
+      return;
+    }
+    if(act === 'viewPhoto'){
+      var src = state.rows[i] && state.rows[i].photo;
+      if(src) openLightbox(src);
+      return;
+    }
+    if(act === 'delPhoto'){
+      if(!confirm('删除这张照片？')) return;
+      state.rows[i].photo = '';
+      render(); save();
+      toast('照片已删除');
+      return;
+    }
+    if(act === 'del'){
+      state.rows.splice(i, 1);
+      if(!state.rows.length) state.rows.push(blankRow());
+      render(); save();
+    } else if(act === 'up' && i > 0){
+      var a = state.rows[i - 1]; state.rows[i - 1] = state.rows[i]; state.rows[i] = a;
+      render(); save();
+    } else if(act === 'down' && i < state.rows.length - 1){
+      var b = state.rows[i + 1]; state.rows[i + 1] = state.rows[i]; state.rows[i] = b;
+      render(); save();
+    }
+  });
+
+  tbody.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter') return;
+    var t = e.target;
+    if(!t.classList || !t.classList.contains('cell')) return;
+    e.preventDefault();
+    var i = parseInt(t.dataset.row, 10), c = parseInt(t.dataset.col, 10);
+    if(i === state.rows.length - 1) addRow();
+    var nx = document.querySelector('input[data-row="' + (i + 1) + '"][data-col="' + c + '"]');
+    if(nx){ nx.focus(); if(nx.select) nx.select(); }
+  });
+
+  tbody.addEventListener('paste', function(e){
+    var cd = e.clipboardData || window.clipboardData;
+    if(!cd) return;
+
+    var files = cd.files;
+    if(files && files.length && files[0] && String(files[0].type).indexOf('image') === 0){
+      e.preventDefault();
+      var t0 = e.target.closest ? e.target.closest('tr') : null;
+      var idx = t0 ? parseInt(t0.dataset.row, 10) : 0;
+      compressImage(files[0], function(u){ attachPhoto(idx, u); });
+      return;
+    }
+
+    var text = cd.getData('text');
+    if(!text) return;
+    if(text.indexOf(TAB) === -1 && text.indexOf(LF) === -1) return;
+    var t = e.target;
+    if(!t || !t.dataset || t.dataset.col === undefined) return;
+    e.preventDefault();
+    var startRow = parseInt(t.dataset.row, 10) || 0;
+    var startCol = parseInt(t.dataset.col, 10) || 0;
+    var lines = text.split(CR).join('').split(LF);
+    while(lines.length && lines[lines.length - 1] === '') lines.pop();
+    for(var a=0;a<lines.length;a++){
+      var cells = lines[a].split(TAB);
+      var ri = startRow + a;
+      while(state.rows.length <= ri) state.rows.push(blankRow());
+      for(var j=0;j<cells.length;j++){
+        var ci = startCol + j;
+        if(ci >= COLS.length || COLS[ci] === 'photo') break;
+        state.rows[ri][COLS[ci]] = cells[j].trim();
+      }
+    }
+    render(); save();
+    toast('已粘贴 ' + lines.length + ' 行数据');
+  });
+
+  $('filePhoto').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var idx = pendingRow;
+    compressImage(f, function(u){
+      attachPhoto(idx < 0 ? 0 : idx, u);
+      pendingRow = -1;
+    });
+    e.target.value = '';
+  });
+
+  $('lightbox').addEventListener('click', function(){ this.classList.remove('show'); });
+
+  /* ---------- 导入 / 导出 ---------- */
+
+  function qcell(v){
+    return '"' + String(v === null || v === undefined ? '' : v).split('"').join('""') + '"';
+  }
+
+  function dataRows(){
+    var out = [], tq = 0, ta = 0, seq = 0, i;
+    for(i=0;i<state.rows.length;i++){
+      if(isBlankRow(state.rows[i])) continue;
+      seq++;
+      out.push({ seq:seq, r:state.rows[i] });
+      tq += toNum(state.rows[i].qty);
+      ta += toNum(state.rows[i].area);
+    }
+    return { list:out, qty:tq, area:ta };
+  }
+
+  function buildCsv(){
+    var L = [], d = dataRows(), i, row, r;
+    L.push([qcell('项目/区域'), qcell(state.meta.project), qcell('调查日期'), qcell(state.meta.date)].join(','));
+    L.push([qcell('调查人'), qcell(state.meta.surveyor), qcell('备注'), qcell(state.meta.note)].join(','));
+    L.push('');
+    L.push(['序号','植物名称','树高(m)','胸径(cm)','冠幅(m)','数量','面积(㎡)','备注','照片'].map(qcell).join(','));
+    for(i=0;i<d.list.length;i++){
+      row = d.list[i]; r = row.r;
+      L.push([qcell(row.seq), qcell(r.name), qcell(r.height), qcell(r.dbh),
+              qcell(r.crown), qcell(r.qty), qcell(r.area), qcell(r.note),
+              qcell(r.photo ? '有' : '')].join(','));
+    }
+    L.push([qcell('合计'),'','','','', qcell(round2(d.qty)), qcell(round2(d.area)), '', ''].join(','));
+    return BOM + L.join(CR + LF);
+  }
+
+  function stamp(){
+    var d = new Date();
+    return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes());
+  }
+
+  function exportCsv(){
+    try {
+      var blob = new Blob([buildCsv()], { type:'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '植物调查记录表_' + stamp() + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+      toast('已导出，用 Excel / WPS 打开即可');
+    } catch(err){ alert('导出失败：' + err.message); }
+  }
+
+  function buildTsv(){
+    var rows = [], d = dataRows(), i, r;
+    rows.push(['序号','植物名称','树高(m)','胸径(cm)','冠幅(m)','数量','面积(㎡)','备注']);
+    for(i=0;i<d.list.length;i++){
+      r = d.list[i].r;
+      rows.push([d.list[i].seq, r.name, r.height, r.dbh, r.crown, r.qty, r.area, r.note]);
+    }
+    rows.push(['合计','','','','', round2(d.qty), round2(d.area), '']);
+    return rows.map(function(a){ return a.join(TAB); }).join(LF);
+  }
+
+  function legacyCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+    toast(ok ? '已复制，可直接粘贴到 Excel / WPS' : '复制失败，请改用「导出 Excel(CSV)」');
+  }
+
+  function copyTable(){
+    var text = buildTsv();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        toast('已复制，可直接粘贴到 Excel / WPS');
+      }, function(){ legacyCopy(text); });
+    } else legacyCopy(text);
+  }
+
+  function parseCsv(text){
+    var rows = [], cur = [], val = '', inQ = false, i, ch;
+    for(i=0;i<text.length;i++){
+      ch = text.charAt(i);
+      if(inQ){
+        if(ch === '"'){
+          if(text.charAt(i + 1) === '"'){ val += '"'; i++; } else { inQ = false; }
+        } else val += ch;
+      } else {
+        if(ch === '"') inQ = true;
+        else if(ch === ','){ cur.push(val); val = ''; }
+        else if(ch === CR){}
+        else if(ch === LF){ cur.push(val); rows.push(cur); cur = []; val = ''; }
+        else val += ch;
+      }
+    }
+    if(val !== '' || cur.length){ cur.push(val); rows.push(cur); }
+    return rows;
+  }
+
+  function applyImport(rows){
+    var hi = -1, i;
+    for(i=0;i<rows.length;i++){
+      if(rows[i].join('').indexOf('植物名称') >= 0){ hi = i; break; }
+    }
+    var start = (hi >= 0) ? hi + 1 : 0;
+    var offset = (hi >= 0 && String(rows[hi][0] || '').trim() === '序号') ? 1 : 0;
+    var out = [];
+    for(i=start;i<rows.length;i++){
+      var r = rows[i];
+      if(!r || !r.length) continue;
+      if(String(r[0] || '').trim().indexOf('合计') === 0) break;
+      if(r.join('').trim() === '') continue;
+      var o = blankRow();
+      o.name   = String(r[offset] || '').trim();
+      o.height = String(r[offset + 1] || '').trim();
+      o.dbh    = String(r[offset + 2] || '').trim();
+      o.crown  = String(r[offset + 3] || '').trim();
+      o.qty    = String(r[offset + 4] || '').trim();
+      o.area   = String(r[offset + 5] || '').trim();
+      o.note   = String(r[offset + 6] || '').trim();
+      out.push(o);
+    }
+    if(!out.length){ alert('没有识别到数据行，请确认 CSV 表头包含「植物名称」。'); return; }
+    state.rows = out;
+    render(); save();
+    toast('已导入 ' + out.length + ' 行数据');
+  }
+
+  /* ---------- 按钮 ---------- */
+
+  $('btnAdd').onclick = addRow;
+  $('fabAdd').onclick = addRow;
+
+  $('btnDemo').onclick = function(){
+    var demo = [
+      ['香樟','6.5','18','4.5','12','','常绿乔木，主景树'],
+      ['桂花','3.2','8','2.8','26','','丛生，列植'],
+      ['银杏','7.0','15','3.6','8','','后排背景树'],
+      ['红叶石楠球','1.2','','1.5','40','','灌木球，入口两侧'],
+      ['红花檵木','0.8','','1.0','60','','色块，高30-40cm']
+    ];
+    state.rows = demo.map(function(d){
+      var o = blankRow();
+      o.name = d[0]; o.height = d[1]; o.dbh = d[2]; o.crown = d[3]; o.qty = d[4]; o.area = d[5]; o.note = d[6];
+      return o;
+    });
+    while(state.rows.length < 8) state.rows.push(blankRow());
+    render(); save();
+    toast('已载入示例数据，可修改或清空');
+  };
+
+  $('btnCsv').onclick = exportCsv;
+  $('btnCopy').onclick = copyTable;
+  $('btnPrint').onclick = function(){ window.print(); };
+  $('btnClear').onclick = function(){
+    if(!confirm('确定清空所有记录吗（含照片）？建议先导出备份。')) return;
+    state.rows = [];
+    for(var i=0;i<6;i++) state.rows.push(blankRow());
+    render(); save();
+    toast('已清空');
+  };
+
+  $('fileImport').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var text = String(reader.result || '').split(BOM).join('');
+        applyImport(parseCsv(text));
+      } catch(err){ alert('导入失败：' + err.message); }
+      e.target.value = '';
+    };
+    reader.readAsText(f, 'utf-8');
+  });
+
+  /* ---------- 表头信息与算法 ---------- */
+
+  var META_MAP = { project:'mProject', date:'mDate', surveyor:'mSurveyor', note:'mNote' };
+  Object.keys(META_MAP).forEach(function(k){
+    var el = $(META_MAP[k]);
+    el.value = state.meta[k] || '';
+    el.addEventListener('input', function(){ state.meta[k] = el.value; save(); });
+  });
+
+  var modeSel = $('areaMode');
+  modeSel.addEventListener('change', function(){ state.mode = modeSel.value; render(); save(); });
+
+  /* ---------- 启动 ---------- */
+  load();
+  modeSel.value = state.mode;
+  Object.keys(META_MAP).forEach(function(k){ $(META_MAP[k]).value = state.meta[k] || ''; });
+  render();
+})();
+</script>
+</body>
+</html>
