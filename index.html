@@ -151,7 +151,6 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
 
  <div class="tabs">
   <button data-v="table" class="on">记录表</button>
-  <button data-v="draft">草稿区</button>
   <button data-v="sync">实时同步</button>
  </div>
 
@@ -195,15 +194,8 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
   <div id="emptyBox"></div>
   <p class="formula">
    公式：胸径 = 周长 ÷ π；胸高处分叉时 胸径 = √(d₁² + d₂²)；灌木/草本面积 = 长 × 宽。
-   路段估算棵数 = 路段长度 ÷ 株距（不含两端）。乔木不填面积。GPS 定位请允许浏览器定位权限。
+   路段估算棵数 = 路段长度 ÷ 株距（不含两端）。乔木不填面积。<b>📐 照片测量</b>：用已知身高的同学做参照物，量得树高/冠幅为估算值（误差约 10–20%）。GPS 定位请允许定位权限。
   </p>
- </div>
-
- <div id="v-draft" hidden>
-  <section class="panel">
-   <div class="draftbox"><textarea id="dText" placeholder="随手记：还没归类的内容先放这里。Ctrl + Enter 保存"></textarea><button id="dAdd" class="pri">加到草稿</button></div>
-   <div class="draftlist" id="dList"></div>
-  </section>
  </div>
 
  <div id="v-sync" hidden>
@@ -243,6 +235,41 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
  </div>
 </div>
 
+<div class="modal" id="msModal">
+ <div class="mbox" style="max-width:640px">
+  <h2>📐 照片测量树高 / 冠幅</h2>
+  <p>让一位<b>身高已知的同学</b>站在树旁同一平面，拍照后依次画线：先标定参照物身高，再量树。误差约 10–20%，仅供参考。</p>
+  <input id="msFile" type="file" accept="image/*" style="margin-bottom:8px">
+  <div id="msStage" style="position:relative;display:none;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f4f7f5;touch-action:none">
+   <img id="msImg" style="display:block;width:100%;user-select:none;pointer-events:none">
+   <svg id="msSvg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+    <line id="msRefLine" x1="0" y1="0" x2="0" y2="0" stroke="#e74c3c" stroke-width="3" marker-end="url(#a1)"/>
+    <line id="msTreeLine" x1="0" y1="0" x2="0" y2="0" stroke="#2f7d4f" stroke-width="3" marker-end="url(#a2)"/>
+    <line id="msCrownLine" x1="0" y1="0" x2="0" y2="0" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a3)"/>
+    <defs>
+     <marker id="a1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#e74c3c"/></marker>
+     <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#2f7d4f"/></marker>
+     <marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#2b6cb0"/></marker>
+    </defs>
+   </svg>
+  </div>
+  <div id="msInfo" style="font-size:12.5px;color:var(--muted);margin:9px 0;line-height:1.7">
+   1️⃣ 选照片后，先输入参照物身高。<br>
+   2️⃣ 点「画参照物」，在同学脚底→头顶拖一条红线。<br>
+   3️⃣ 点「画树高」，在树根→树梢拖一条绿线 → 自动算树高。<br>
+   4️⃣ 点「画冠幅」，在树冠最宽处拖一条蓝线 → 自动算冠幅。
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+   <label style="font-size:12.5px">参照物身高(m) <input id="msRefH" type="number" step="0.01" value="1.65" style="width:78px;border:1px solid var(--line);border-radius:7px;padding:5px"></label>
+   <button data-ms="ref">画参照物</button>
+   <button data-ms="tree">画树高</button>
+   <button data-ms="crown">画冠幅</button>
+  </div>
+  <div class="res" id="msResult" style="margin-bottom:10px">树高 — ｜ 冠幅 —</div>
+  <div style="text-align:right"><button id="msApply" class="pri">填入表格</button> <button id="msClose">关闭</button></div>
+ </div>
+</div>
+
 <div id="lightbox"><img id="lbImg"></div>
 <input id="filePhoto" type="file" accept="image/*" capture="environment" style="display:none">
 <div class="toast" id="toast"></div>
@@ -275,7 +302,7 @@ function mkRec(src){
 function mkRoute(i){
  return {id:'rt'+i,name:ROUTE_NAMES[i],date:'',surveyor:'',note:'',len:'',gpsS:'',gpsE:'',space:'',records:[]};
 }
-var state={routes:[],cur:0,drafts:[],tombs:{},collapsed:{},metaTs:0,room:'',deviceName:'',view:'table'};
+var state={routes:[],cur:0,tombs:{},collapsed:{},metaTs:0,room:'',deviceName:'',view:'table'};
 var saveT=null,toastT=null,pendingPhoto=-1,inRemote=false,pushT=null;
 var mqtt={ws:null,on:false,want:false,room:'',topic:'',retry:0,retryTimer:null,pingTimer:null,peers:{}};
 
@@ -330,7 +357,7 @@ function load(){
   try{
    var o=JSON.parse(raw);
    if(o&&Array.isArray(o.routes)&&o.routes.length===7){
-    state.routes=o.routes;state.cur=o.cur||0;state.drafts=o.drafts||[];
+    state.routes=o.routes;state.cur=o.cur||0;
     state.tombs=o.tombs||{};state.collapsed=o.collapsed||{};state.metaTs=o.metaTs||0;
     state.room=o.room||'';state.deviceName=o.deviceName||'';
    }
@@ -393,6 +420,7 @@ function photoHtml(r,isChild){
  if(r.photo)h+='<img class="thumb" src="'+esc(r.photo)+'" data-id="'+r.id+'" data-act="view">'
   +'<button class="addpic" data-id="'+r.id+'" data-act="delpic">✕</button>';
  else h+='<button class="addpic" data-id="'+r.id+'" data-act="pic">📷</button>';
+ if(r.type==='乔木')h+='<button class="addpic" data-id="'+r.id+'" data-act="measure" title="用参照物照片量树高/冠幅">📐测量</button>';
  return h+'</div></td>';
 }
 function locHtml(r){
@@ -565,17 +593,6 @@ function compress(file,cb){
  fr.readAsDataURL(file);
 }
 
-/* ---------- 草稿 ---------- */
-function renderDrafts(){
- var d=state.drafts,h='',i;
- if(!d.length){$('dList').innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px">还没有草稿。</div>';return}
- for(i=0;i<d.length;i++){
-  h+='<div class="draft"><div class="body">'+esc(d[i].text)+'<div class="time">'+hhmm(d[i].ts)+'</div></div>'
-   +'<button data-act="ddel" data-id="'+esc(d[i].id)+'">删除</button></div>';
- }
- $('dList').innerHTML=h;
-}
-
 /* ---------- MQTT 云端 ---------- */
 function u8c(l){var n=0,i;for(i=0;i<l.length;i++)n+=l[i].length;var o=new Uint8Array(n),p=0;for(i=0;i<l.length;i++){o.set(l[i],p);p+=l[i].length}return o}
 function vi(n){var a=[];do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;a.push(d)}while(n>0);return new Uint8Array(a)}
@@ -631,7 +648,7 @@ function stripState(){
   }
   r.push({id:rt.id,name:rt.name,date:rt.date,surveyor:rt.surveyor,note:rt.note,len:rt.len,gpsS:rt.gpsS,gpsE:rt.gpsE,space:rt.space,records:recs2});
  }
- return {routes:r,drafts:state.drafts,collapsed:state.collapsed,tombs:state.tombs};
+ return {routes:r,collapsed:state.collapsed,tombs:state.tombs};
 }
 function pushSnapshot(){
  if(inRemote)return;
@@ -653,9 +670,9 @@ function onMsg(m){
    if(locals[r.id])r.photo=locals[r.id];
   }
  }
- state.drafts=d.drafts||[];state.collapsed=d.collapsed||{};state.tombs=d.tombs||{};
+ state.collapsed=d.collapsed||{};state.tombs=d.tombs||{};
  state.metaTs=m.metaTs||now();
- save();render();renderDrafts();setState('ok','已同步 · '+hhmm(now()));
+ save();render();setState('ok','已同步 · '+hhmm(now()));
  inRemote=false;
 }
 function disconnect(){
@@ -737,6 +754,7 @@ $('tb').addEventListener('click',function(e){
  if(a==='view'&&r){$('lbImg').src=r.photo;$('lightbox').classList.add('show');return}
  if(a==='delpic'&&r){r.photo='';renderTable();save();queuePush();return}
  if(a==='pic'){pendingPhoto=id;$('filePhoto').value='';$('filePhoto').click();return}
+ if(a==='measure'){msOpen(id);return}
  if(a==='geo'){geoRecord(id);return}
  if(a==='addchild'){addChild(id);return}
  if(a==='five'){fiveMore(id);return}
@@ -749,7 +767,91 @@ $('filePhoto').onchange=function(){
  compress(f,function(u){var r=findRec(id);if(!r)return;r.photo=u;r.photoTs=now();renderTable();save();toast('照片已添加')});
  this.value='';pendingPhoto=-1;
 };
+
 $('lightbox').onclick=function(){this.classList.remove('show')};
+
+/* ---------- 照片测量（参照物比例法） ---------- */
+var ms={id:'',mode:'',imgW:0,imgH:0,refPx:0,treePx:0,crownPx:0,refH:1.65};
+function msOpen(id){
+ var r=findRec(id);if(!r){toast('先添加一条乔木记录');return}
+ ms.id=id;ms.refPx=0;ms.treePx=0;ms.crownPx=0;
+ ms.refH=toNum($('msRefH').value)||1.65;
+ $('msModal').classList.add('show');
+ $('msFile').value='';$('msStage').style.display='none';
+ $('msImg').src='';$('msResult').textContent='树高 — ｜ 冠幅 —';
+ ['msRefLine','msTreeLine','msCrownLine'].forEach(function(k){var l=$(k);l.setAttribute('x1',0);l.setAttribute('y1',0);l.setAttribute('x2',0);l.setAttribute('y2',0)});
+}
+function msSetLine(line,x1,y1,x2,y2){
+ line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+}
+function msLen(line){
+ var x1=+line.getAttribute('x1'),y1=+line.getAttribute('y1'),x2=+line.getAttribute('x2'),y2=+line.getAttribute('y2');
+ return Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1));
+}
+function msUpd(){
+ var H=ms.refPx>0&&ms.treePx>0?(ms.treePx/ms.refPx*ms.refH):0;
+ var W=ms.refPx>0&&ms.crownPx>0?(ms.crownPx/ms.refPx*ms.refH):0;
+ $('msResult').textContent='树高 '+(H?H.toFixed(2)+'m':'—')+' ｜ 冠幅 '+(W?W.toFixed(2)+'m':'—');
+}
+function msDraw(mode){
+ if(!$('msImg').src){toast('请先选择照片');return}
+ ms.mode=mode;
+ var names={ref:'画参照物：从同学脚底拖到头顶',tree:'画树高：从树根拖到树梢',crown:'画冠幅：沿树冠最宽处横拖'};
+ toast(names[mode]);
+}
+$('msFile').onchange=function(){
+ var f=this.files&&this.files[0];if(!f)return;
+ var fr=new FileReader();
+ fr.onload=function(){
+  $('msImg').src=String(fr.result);
+  $('msImg').onload=function(){
+   ms.imgW=$('msImg').clientWidth;ms.imgH=$('msImg').clientHeight;
+   $('msStage').style.display='block';
+   var svg=$('msSvg');svg.setAttribute('viewBox','0 0 '+ms.imgW+' '+ms.imgH);
+  };
+ };
+ fr.readAsDataURL(f);
+};
+$('msRefH').addEventListener('input',function(){ms.refH=toNum(this.value)||1.65;msUpd()});
+document.querySelectorAll('[data-ms]').forEach(function(b){b.onclick=function(){msDraw(b.dataset.ms)}});
+(function(){
+ var st=null;
+ function pos(e){
+  var r=$('msStage').getBoundingClientRect();
+  var src=e;
+  if(e.touches&&e.touches.length)src=e.touches[0];
+  else if(e.changedTouches&&e.changedTouches.length)src=e.changedTouches[0];
+  var cx=(Number(src.clientX)||0)-r.left;
+  var cy=(Number(src.clientY)||0)-r.top;
+  if(!ms.imgW||!r.width)return {x:cx,y:cy};
+  return {x:Math.max(0,Math.min(ms.imgW,cx*ms.imgW/r.width)),y:Math.max(0,Math.min(ms.imgH,cy*ms.imgH/r.height))};
+ }
+ var stage=$('msStage');if(!stage)return;
+ stage.addEventListener('pointerdown',function(e){if(!ms.mode)return;st=pos(e);e.preventDefault()});
+ stage.addEventListener('pointermove',function(e){if(!st||!ms.mode)return;var p=pos(e);
+  var line=ms.mode==='ref'?$('msRefLine'):ms.mode==='tree'?$('msTreeLine'):$('msCrownLine');
+  msSetLine(line,st.x,st.y,p.x,p.y);e.preventDefault()});
+ stage.addEventListener('pointerup',function(e){
+  if(!st||!ms.mode)return;var p=pos(e);
+  var line=ms.mode==='ref'?$('msRefLine'):ms.mode==='tree'?$('msTreeLine'):$('msCrownLine');
+  msSetLine(line,st.x,st.y,p.x,p.y);
+  var L=msLen(line);
+  if(ms.mode==='ref')ms.refPx=L;else if(ms.mode==='tree')ms.treePx=L;else ms.crownPx=L;
+  ms.mode='';st=null;if($('msStage'))$('msStage').removeAttribute('data-mode');msUpd();
+ });
+})();
+$('msApply').onclick=function(){
+ var r=findRec(ms.id);if(!r)return;
+ var H=ms.refPx>0&&ms.treePx>0?(ms.treePx/ms.refPx*ms.refH):0;
+ var W=ms.refPx>0&&ms.crownPx>0?(ms.crownPx/ms.refPx*ms.refH):0;
+ if(H)r.height=H.toFixed(2);
+ if(W)r.crown=W.toFixed(2);
+ if(!H&&!W){toast('还没画出测量线');return}
+ r.note=(r.note?r.note+'；':'')+'照片测算(H'+(H?H.toFixed(1):'—')+'m/W'+(W?W.toFixed(1):'—')+'m,误差10-20%)';
+ render();save();queuePush();$('msModal').classList.remove('show');toast('已填入树高/冠幅（估算）');
+};
+$('msClose').onclick=function(){$('msModal').classList.remove('show')};
+$('msModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show')});
 
 $('btnType').onclick=function(){$('typeModal').classList.add('show')};
 $('fabAdd').onclick=function(){$('typeModal').classList.add('show')};
@@ -767,12 +869,6 @@ function stamp(){var d=new Date();return ''+d.getFullYear()+pad(d.getMonth()+1)+
 $('btnPrint').onclick=function(){setView('table');setTimeout(function(){window.print()},80)};
 $('fileImport').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var fr=new FileReader();
  fr.onload=function(){alert('CSV 导入暂未适配新的 7 路线结构，请用旧版本或直接手动录入。');};fr.readAsText(f,'utf-8');this.value=''};
-
-$('dAdd').onclick=function(){var v=$('dText').value.trim();if(!v){toast('先写点内容');return}
- state.drafts.push({id:uid(),text:v,ts:now()});$('dText').value='';renderDrafts();save();queuePush();toast('已加入草稿')};
-$('dText').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('dAdd').click()}});
-$('dList').addEventListener('click',function(e){var b=e.target.closest('[data-act="ddel"]');if(!b)return;
- state.drafts=state.drafts.filter(function(x){return x.id!==b.dataset.id});renderDrafts();save();queuePush()});
 
 var tbs=document.querySelectorAll('.tabs button');for(var ti=0;ti<tbs.length;ti++){tbs[ti].onclick=function(){setView(this.dataset.v)}};
 $('roomGen').onclick=function(){state.room=genRoom();$('roomCode').value=state.room;save();toast('房间码：'+state.room)};
@@ -794,7 +890,7 @@ window.addEventListener('beforeunload',function(e){try{localStorage.setItem(KEY,
 /* ---------- 启动 ---------- */
 load();
 $('roomCode').value=state.room||'';$('devName').value=state.deviceName||'';
-render();renderDrafts();
+render();
 if(location.hash&&location.hash.indexOf('room=')>=0){
  var hh=location.hash,i=hh.indexOf('room=');
  if(i>=0){var rr=decodeURIComponent(hh.slice(i+5)).split('&')[0].toUpperCase();
