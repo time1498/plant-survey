@@ -194,8 +194,8 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
   </div></div>
   <div id="emptyBox"></div>
   <p class="formula">
-   公式：胸径 = 周长 ÷ π；胸高处分叉时 胸径 = √(d₁² + d₂²)。
-   路段估算棵数 = 路段长度 ÷ 株距（不含两端）。GPS 定位请允许浏览器定位权限。
+   公式：胸径 = 周长 ÷ π；胸高处分叉时 胸径 = √(d₁² + d₂²)；灌木/草本面积 = 长 × 宽。
+   路段估算棵数 = 路段长度 ÷ 株距（不含两端）。乔木不填面积。GPS 定位请允许浏览器定位权限。
   </p>
  </div>
 
@@ -305,7 +305,7 @@ function recompute(){
   var r=a[i];
   if(r.type==='乔木'){
    r.dbh=calcDbh(r);
-   r.area=(toNum(r.len)>0&&toNum(r.wid)>0)?calcArea(r):'';
+   r.area='';
   }else{
    r.area=calcArea(r);
   }
@@ -427,9 +427,13 @@ function rowHtml(r,seq,isChild){
  }else{
   h+='<td data-l="周长cm">—</td><td data-l="胸径cm">—</td><td data-l="冠幅m">—</td><td data-l="开叉">—</td>';
  }
- h+=cellHtml(r,'len',5,isChild,'长m');
- h+=cellHtml(r,'wid',6,isChild,'宽m');
- h+=cellHtml(r,'area',7,isChild,'面积㎡');
+ if(t==='乔木'){
+  h+='<td data-l="长m">—</td><td data-l="宽m">—</td><td data-l="面积㎡">—</td>';
+ }else{
+  h+=cellHtml(r,'len',5,isChild,'长m');
+  h+=cellHtml(r,'wid',6,isChild,'宽m');
+  h+=cellHtml(r,'area',7,isChild,'面积㎡');
+ }
  h+='<td data-l="数量"><input class="cell mini" data-id="'+r.id+'" data-k="qty" type="text" inputmode="decimal" value="'+esc(r.qty)+'" placeholder="—"></td>';
  h+=locHtml(r);
  h+='<td data-l="备注"><input class="cell" data-id="'+r.id+'" data-k="note" type="text" value="'+esc(r.note)+'" placeholder="备注"></td>';
@@ -718,7 +722,7 @@ $('tb').addEventListener('input',function(e){
  r[k]=t.value;
  if(k==='girth'||k==='d1'||k==='d2'){r.dbhManual=false;r.dbh=calcDbh(r);
   var dbhI=document.querySelector('input[data-id="'+r.id+'"][data-k="dbh"]');if(dbhI)dbhI.value=r.dbh}
- if(k==='len'||k==='wid'){r.area=calcArea(r);var aI=document.querySelector('input[data-id="'+r.id+'"][data-k="area"]');if(aI)aI.value=r.area}
+ if((k==='len'||k==='wid')&&r.type!=='乔木'){r.area=calcArea(r);var aI=document.querySelector('input[data-id="'+r.id+'"][data-k="area"]');if(aI)aI.value=r.area}
  r.ts=now();state.metaTs=now();save();queuePush();
 });
 $('tb').addEventListener('change',function(e){
