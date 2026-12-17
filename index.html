@@ -239,7 +239,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
  <div class="mbox" style="max-width:640px">
   <h2>📐 照片测量树高 / 冠幅</h2>
   <p>让一位<b>身高已知的同学</b>站在树旁同一平面，拍照后依次画线：先标定参照物身高，再量树。误差约 10–20%，仅供参考。</p>
-  <input id="msFile" type="file" accept="image/*" style="margin-bottom:8px">
+  <input id="msFile" type="file" accept="image/*" capture="environment" style="margin-bottom:8px">
   <div id="msStage" style="position:relative;display:none;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f4f7f5;touch-action:none">
    <img id="msImg" style="display:block;width:100%;user-select:none;pointer-events:none">
    <svg id="msSvg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
@@ -803,12 +803,17 @@ $('msFile').onchange=function(){
  var f=this.files&&this.files[0];if(!f)return;
  var fr=new FileReader();
  fr.onload=function(){
-  $('msImg').src=String(fr.result);
-  $('msImg').onload=function(){
-   ms.imgW=$('msImg').clientWidth;ms.imgH=$('msImg').clientHeight;
+  var img=$('msImg');
+  var init=function(){
+   ms.imgW=img.naturalWidth||img.clientWidth||400;
+   ms.imgH=img.naturalHeight||img.clientHeight||300;
    $('msStage').style.display='block';
    var svg=$('msSvg');svg.setAttribute('viewBox','0 0 '+ms.imgW+' '+ms.imgH);
   };
+  img.onload=init;                       // 先绑事件，再设 src（避免 data URL 同步加载错过）
+  img.onerror=function(){toast('照片读取失败，换一张试试')};
+  img.src=String(fr.result);
+  if(img.complete&&img.naturalWidth)init();  // 保险：已加载完就直接初始化
  };
  fr.readAsDataURL(f);
 };
@@ -827,18 +832,32 @@ document.querySelectorAll('[data-ms]').forEach(function(b){b.onclick=function(){
   return {x:Math.max(0,Math.min(ms.imgW,cx*ms.imgW/r.width)),y:Math.max(0,Math.min(ms.imgH,cy*ms.imgH/r.height))};
  }
  var stage=$('msStage');if(!stage)return;
- stage.addEventListener('pointerdown',function(e){if(!ms.mode)return;st=pos(e);e.preventDefault()});
- stage.addEventListener('pointermove',function(e){if(!st||!ms.mode)return;var p=pos(e);
-  var line=ms.mode==='ref'?$('msRefLine'):ms.mode==='tree'?$('msTreeLine'):$('msCrownLine');
-  msSetLine(line,st.x,st.y,p.x,p.y);e.preventDefault()});
- stage.addEventListener('pointerup',function(e){
-  if(!st||!ms.mode)return;var p=pos(e);
+ function moveTo(e){
+  if(!st||!ms.mode)return;
+  var p=pos(e);
   var line=ms.mode==='ref'?$('msRefLine'):ms.mode==='tree'?$('msTreeLine'):$('msCrownLine');
   msSetLine(line,st.x,st.y,p.x,p.y);
+ }
+ function finish(e){
+  if(!st||!ms.mode)return;
+  moveTo(e);
+  var line=ms.mode==='ref'?$('msRefLine'):ms.mode==='tree'?$('msTreeLine'):$('msCrownLine');
   var L=msLen(line);
   if(ms.mode==='ref')ms.refPx=L;else if(ms.mode==='tree')ms.treePx=L;else ms.crownPx=L;
-  ms.mode='';st=null;if($('msStage'))$('msStage').removeAttribute('data-mode');msUpd();
+  ms.mode='';st=null;msUpd();
+ }
+ stage.addEventListener('pointerdown',function(e){
+  if(!ms.mode)return;st=pos(e);
+  try{stage.setPointerCapture(e.pointerId)}catch(err){}
+  e.preventDefault();
  });
+ stage.addEventListener('pointermove',function(e){if(!st||!ms.mode)return;moveTo(e);e.preventDefault()});
+ stage.addEventListener('pointerup',function(e){finish(e);e.preventDefault()});
+ stage.addEventListener('pointercancel',function(){st=null;ms.mode=''});
+ // 触摸事件兜底（老版本 iOS Safari 无 PointerEvent）
+ stage.addEventListener('touchstart',function(e){if(!ms.mode||!e.touches.length)return;st=pos(e);e.preventDefault()},{passive:false});
+ stage.addEventListener('touchmove',function(e){if(!st||!ms.mode)return;moveTo(e);e.preventDefault()},{passive:false});
+ stage.addEventListener('touchend',function(e){if(!st||!ms.mode)return;finish(e.changedTouches.length?e:e);e.preventDefault()},{passive:false});
 })();
 $('msApply').onclick=function(){
  var r=findRec(ms.id);if(!r)return;
