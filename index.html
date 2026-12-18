@@ -277,6 +277,8 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
 <script>
 (function(){
 'use strict';
+var SEED_DATA=[{"idx": 0, "date": "2026-12-13", "recs": [{"cat": "乔木", "name": "苦楝", "h": "7.5", "dbh": 51.25, "crown": "4", "qty": "", "area": "", "note": "周长1.61m(×100cm)→胸径51.25", "kids": []}, {"cat": "蕨类", "name": "肾蕨", "h": "", "dbh": "", "crown": "", "qty": "", "area": 61.44, "note": "", "kids": []}, {"cat": "灌木", "name": "红背桂", "h": "", "dbh": "", "crown": "", "qty": "", "area": 30.2, "note": "", "kids": []}, {"cat": "灌木", "name": "山茶", "h": "305", "dbh": "", "crown": "", "qty": 2, "area": "", "note": "", "kids": []}, {"cat": "草本", "name": "南美蟛蜞菊", "h": "", "dbh": "", "crown": "", "qty": "", "area": 659.4, "note": "", "kids": []}, {"cat": "乔木", "name": "枫香", "h": "6.2", "dbh": 16.87, "crown": "3.7", "qty": "", "area": "", "note": "周长0.53m(×100cm)→胸径16.87", "kids": []}, {"cat": "灌木", "name": "马缨丹（五色梅）", "h": "", "dbh": "", "crown": "", "qty": 14, "area": "", "note": "面积列数值→数量", "kids": []}]}, {"idx": 1, "date": "2026-12-16", "recs": [{"cat": "灌木", "name": "木薯", "h": "", "dbh": "", "crown": "", "qty": "", "area": 448.0, "note": "", "kids": []}, {"cat": "乔木", "name": "龙眼", "h": "", "dbh": "", "crown": "", "qty": 46, "area": "", "note": "拆成3棵子行", "kids": [{"pid": "PLACEHOLDER", "h": "7.5", "dbh": 668.0, "crown": "8"}, {"pid": "PLACEHOLDER", "h": "7", "dbh": 573.0, "crown": "8.2"}, {"pid": "PLACEHOLDER", "h": "7.6", "dbh": 637.0, "crown": "8.5"}]}, {"cat": "藤本", "name": "葛藤", "h": "", "dbh": "", "crown": "", "qty": "", "area": 476.0, "note": "", "kids": []}, {"cat": "藤本", "name": "三角梅", "h": "", "dbh": "", "crown": "", "qty": "", "area": 4.24, "note": "", "kids": []}, {"cat": "草本", "name": "旅人蕉", "h": "6", "dbh": "", "crown": "4", "qty": 8, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "黄花风铃木", "h": "", "dbh": "", "crown": "", "qty": 170, "area": "", "note": "拆成3棵子行", "kids": [{"pid": "PLACEHOLDER", "h": "5", "dbh": 95.0, "crown": "2.5"}, {"pid": "PLACEHOLDER", "h": "5.5", "dbh": 95.0, "crown": "3"}, {"pid": "PLACEHOLDER", "h": "4.8", "dbh": 95.0, "crown": "2.8"}]}, {"cat": "草本", "name": "香蕉", "h": "", "dbh": "", "crown": "", "qty": 92, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "桑", "h": "1.9", "dbh": 64.0, "crown": "2.2", "qty": "", "area": "", "note": "周长(米)0.0548(×100cm)→胸径0.02", "kids": []}, {"cat": "乔木", "name": "杨梅", "h": "2.7", "dbh": 127.0, "crown": "3.8", "qty": 2, "area": "", "note": "周长(米)0.1146(×100cm)→胸径0.04", "kids": []}, {"cat": "乔木", "name": "荔枝", "h": "5", "dbh": "", "crown": "6", "qty": "", "area": "", "note": "", "kids": []}]}, {"idx": 4, "date": "2026-12-14", "recs": [{"cat": "蕨类", "name": "肾蕨", "h": "", "dbh": "", "crown": "", "qty": "", "area": 61.44, "note": "肾蕨科 肾蕨属", "kids": []}, {"cat": "灌木", "name": "红背桂", "h": "", "dbh": "", "crown": "", "qty": "", "area": 30.2, "note": "大戟科 海漆属", "kids": []}, {"cat": "灌木", "name": "山茶", "h": "3.05", "dbh": "", "crown": "", "qty": 2, "area": "", "note": "山茶科 山茶属", "kids": []}, {"cat": "草本", "name": "南美蟛蜞菊", "h": "", "dbh": "", "crown": "", "qty": "", "area": 709.4, "note": "菊科 蟛蜞菊属", "kids": []}, {"cat": "乔木", "name": "枫香", "h": "6.2", "dbh": 16.87, "crown": "3.7", "qty": 145, "area": "", "note": "金缕梅科 枫香树属；周长0.53m(×100)*π→胸径0.17", "kids": []}, {"cat": "乔木", "name": "枫香", "h": "", "dbh": "", "crown": "", "qty": 1, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "枫香", "h": "", "dbh": "", "crown": "", "qty": 1, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "枫香", "h": "", "dbh": "", "crown": "", "qty": 1, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "枫香", "h": "", "dbh": "", "crown": "", "qty": 1, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "苦楝", "h": "7.5", "dbh": 50.93, "crown": "4", "qty": 1, "area": "", "note": "楝科 楝属；周长1.6m(×100)*π→胸径0.51", "kids": []}, {"cat": "乔木", "name": "樟树", "h": "9.5", "dbh": 25.46, "crown": "8", "qty": "", "area": "", "note": "樟科 樟属；周长80*π→胸径25.46", "kids": []}, {"cat": "乔木", "name": "称星树", "h": "2.3", "dbh": 5.09, "crown": "", "qty": 1, "area": "", "note": "周长16/π→胸径5.09", "kids": []}, {"cat": "乔木", "name": "漆树", "h": "2.6", "dbh": 47.75, "crown": "6", "qty": "", "area": "", "note": "周长1.5m(×100)/π→胸径0.48", "kids": []}, {"cat": "乔木", "name": "土蜜树", "h": "3.7", "dbh": "", "crown": "", "qty": 6, "area": "", "note": "", "kids": []}, {"cat": "乔木", "name": "柿子树", "h": "7.5", "dbh": 11.14, "crown": "", "qty": "", "area": "", "note": "周长35/π→胸径11.14", "kids": []}, {"cat": "乔木", "name": "阴香肉桂", "h": "", "dbh": "", "crown": "", "qty": 5, "area": "", "note": "拆成2棵子行", "kids": [{"pid": "PLACEHOLDER", "h": "6.5", "dbh": 29.92, "crown": "3.8"}, {"pid": "PLACEHOLDER", "h": "", "dbh": 22.28, "crown": ""}]}, {"cat": "乔木", "name": "木棉", "h": "6.8", "dbh": 31.83, "crown": "3.5", "qty": 20, "area": "", "note": "周长100/π→胸径31.83", "kids": []}, {"cat": "乔木", "name": "池杉", "h": "10", "dbh": "", "crown": "2.3-3.8", "qty": "", "area": "", "note": "", "kids": []}]}];
+
 var KEY='route-survey-v1', BROKER='wss://broker.emqx.io:8084/mqtt';
 var LF=String.fromCharCode(10),CR=String.fromCharCode(13),TAB=String.fromCharCode(9),BOM=String.fromCharCode(0xFEFF);
 var PI=3.141592653589793;
@@ -365,7 +367,25 @@ function load(){
  }
  if(!state.routes.length){
   state.routes=[];for(var i=0;i<7;i++)state.routes.push(mkRoute(i));
-  var d=new Date();state.routes[0].date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  if(typeof SEED_DATA!=='undefined'){
+   for(var si=0;si<SEED_DATA.length;si++){
+    var sd=SEED_DATA[si], rt=state.routes[sd.idx];
+    rt.date=sd.date;
+    for(var ri=0;ri<sd.recs.length;ri++){
+     var sr=sd.recs[ri];
+     var par=mkRec({type:sr.cat==='乔木'?'乔木':(sr.cat==='蕨类'?'草本':sr.cat),name:sr.name,
+       height:sr.h,dbh:String(sr.dbh),girth:'',crown:sr.crown,len:'',wid:'',area:sr.area,
+       qty:String(sr.qty),note:sr.note,dbhManual:true,ts:now()});
+     rt.records.push(par);
+     for(var ki=0;ki<sr.kids.length;ki++){
+      var sk=sr.kids[ki];
+      rt.records.push(mkRec({pid:par.id,type:'乔木',name:sr.name,height:sk.h,dbh:String(sk.dbh),
+        crown:sk.crown,qty:'1',dbhManual:true,ts:now()}));
+     }
+    }
+   }
+  }
+  if(!state.routes[0].date){var d=new Date();state.routes[0].date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
  }
  if(!state.deviceName)state.deviceName='设备-'+DEV.slice(-4).toUpperCase();
 }
