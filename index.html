@@ -143,6 +143,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
  <div class="topbar">
   <div class="brand"><div class="logo">🌿</div><div><h1>植物路线调查表</h1><p class="sub">7 条路线 · 乔木 / 灌木 / 草本 · GPS 定位 · 云端共享</p></div></div>
   <div class="tools">
+   <button id="btnRestore">恢复导入数据</button>
    <button id="btnSave" class="pri">💾 保存</button>
    <button id="btnType" class="pri">＋ 添加记录</button>
    <button id="btnCsv">导出 Excel</button>
@@ -894,6 +895,32 @@ $('msApply').onclick=function(){
 };
 $('msClose').onclick=function(){$('msModal').classList.remove('show')};
 $('msModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show')});
+
+function restoreSeed(){
+ if(!confirm('恢复导入数据？\n\n用 12-13 / 12-14 / 12-16 三条线路的数据覆盖路线一 / 五 / 二。\n当前手机上这三条路线的记录会被替换（其他路线不变）。')) return;
+ if(typeof SEED_DATA==='undefined'){toast('没有导入数据');return}
+ for(var i=0;i<7;i++) state.routes[i].records=[];
+ for(var si=0;si<SEED_DATA.length;si++){
+  var sd=SEED_DATA[si], rt=state.routes[sd.idx];
+  rt.date=sd.date;
+  for(var ri=0;ri<sd.recs.length;ri++){
+   var sr=sd.recs[ri];
+   var par=mkRec({type:sr.cat==='乔木'?'乔木':(sr.cat==='蕨类'?'草本':sr.cat),name:sr.name,
+     height:sr.h,dbh:String(sr.dbh),girth:'',crown:sr.crown,len:'',wid:'',area:sr.area,
+     qty:String(sr.qty),note:sr.note,dbhManual:true,ts:now()});
+   rt.records.push(par);
+   for(var ki=0;ki<sr.kids.length;ki++){
+    var sk=sr.kids[ki];
+    rt.records.push(mkRec({pid:par.id,type:'乔木',name:sr.name,height:sk.h,dbh:String(sk.dbh),
+      crown:sk.crown,qty:'1',dbhManual:true,ts:now()}));
+   }
+  }
+ }
+ state.metaTs=now();state.cur=0;
+ render();save();queuePush();switchView('table');
+ toast('已恢复导入数据：路线一/五/二');
+}
+$('btnRestore').onclick=restoreSeed;
 
 $('btnType').onclick=function(){$('typeModal').classList.add('show')};
 $('fabAdd').onclick=function(){$('typeModal').classList.add('show')};
