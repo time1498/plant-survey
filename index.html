@@ -95,7 +95,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
 .note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:10px}
 .modal{position:fixed;inset:0;background:rgba(12,20,15,.55);display:none;place-items:center;z-index:200;padding:18px}
 .modal.show{display:grid}
-.mbox{background:#fff;border-radius:15px;max-width:440px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.mbox{background:#fff;border-radius:15px;max-width:440px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.28);max-height:calc(100vh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.msbtn{padding:8px 10px;font-size:12.5px}
+.msbtn.actv{background:var(--gl);border-color:var(--g);color:var(--gd);font-weight:700}
 .mbox h2{margin:0 0 4px;font-size:18px}
 .mbox p{margin:0 0 16px;color:var(--muted);font-size:13px}
 .types{display:flex;flex-direction:column;gap:9px}
@@ -239,13 +241,19 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
  <div class="mbox" style="max-width:640px">
   <h2>📐 照片测量树高 / 冠幅</h2>
   <p>让一位<b>身高已知的同学</b>站在树旁同一平面，拍照后依次画线：先标定参照物身高，再量树。误差约 10–20%，仅供参考。</p>
-  <input id="msFile" type="file" accept="image/*" capture="environment" style="margin-bottom:8px">
-  <div id="msStage" style="position:relative;display:none;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f4f7f5;touch-action:none">
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;background:#fff;padding:5px 0;z-index:5">
+   <label style="font-size:12px">身高(m) <input id="msRefH" type="number" step="0.01" value="1.65" style="width:64px;border:1px solid var(--line);border-radius:7px;padding:5px;font-size:13px"></label>
+   <button class="msbtn" data-ms="ref">🔴 画参照物</button>
+   <button class="msbtn" data-ms="tree">🟢 画树高</button>
+   <button class="msbtn" data-ms="crown">🔵 画冠幅</button>
+  </div>
+  <input id="msFile" type="file" accept="image/*" capture="environment" style="width:100%;margin-bottom:8px;font-size:12px">
+  <div id="msStage" style="position:relative;display:none;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f4f7f5;touch-action:none;-webkit-user-select:none;user-select:none;max-height:46vh">
    <img id="msImg" style="display:block;width:100%;user-select:none;pointer-events:none">
    <svg id="msSvg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
-    <line id="msRefLine" x1="0" y1="0" x2="0" y2="0" stroke="#e74c3c" stroke-width="3" marker-end="url(#a1)"/>
-    <line id="msTreeLine" x1="0" y1="0" x2="0" y2="0" stroke="#2f7d4f" stroke-width="3" marker-end="url(#a2)"/>
-    <line id="msCrownLine" x1="0" y1="0" x2="0" y2="0" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a3)"/>
+    <line id="msRefLine" x1="0" y1="0" x2="0" y2="0" stroke="#e74c3c" stroke-width="4" marker-end="url(#a1)"/>
+    <line id="msTreeLine" x1="0" y1="0" x2="0" y2="0" stroke="#2f7d4f" stroke-width="4" marker-end="url(#a2)"/>
+    <line id="msCrownLine" x1="0" y1="0" x2="0" y2="0" stroke="#2b6cb0" stroke-width="4" marker-end="url(#a3)"/>
     <defs>
      <marker id="a1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#e74c3c"/></marker>
      <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#2f7d4f"/></marker>
@@ -259,14 +267,8 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
    3️⃣ 点「画树高」，在树根→树梢拖一条绿线 → 自动算树高。<br>
    4️⃣ 点「画冠幅」，在树冠最宽处拖一条蓝线 → 自动算冠幅。
   </div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-   <label style="font-size:12.5px">参照物身高(m) <input id="msRefH" type="number" step="0.01" value="1.65" style="width:78px;border:1px solid var(--line);border-radius:7px;padding:5px"></label>
-   <button data-ms="ref">画参照物</button>
-   <button data-ms="tree">画树高</button>
-   <button data-ms="crown">画冠幅</button>
-  </div>
   <div class="res" id="msResult" style="margin-bottom:10px">树高 — ｜ 冠幅 —</div>
-  <div style="text-align:right"><button id="msApply" class="pri">填入表格</button> <button id="msClose">关闭</button></div>
+  <div style="position:sticky;bottom:-22px;background:#fff;padding:9px 0 0;text-align:right;border-top:1px solid #eef4f0"><button id="msApply" class="pri">填入表格</button> <button id="msClose">关闭</button></div>
  </div>
 </div>
 
@@ -816,6 +818,7 @@ function msUpd(){
 function msDraw(mode){
  if(!$('msImg').src){toast('请先选择照片');return}
  ms.mode=mode;
+ document.querySelectorAll('.msbtn').forEach(function(b){b.classList.toggle('actv',b.dataset.ms===mode)});
  var names={ref:'画参照物：从同学脚底拖到头顶',tree:'画树高：从树根拖到树梢',crown:'画冠幅：沿树冠最宽处横拖'};
  toast(names[mode]);
 }
@@ -864,7 +867,7 @@ document.querySelectorAll('[data-ms]').forEach(function(b){b.onclick=function(){
   var line=ms.mode==='ref'?$('msRefLine'):ms.mode==='tree'?$('msTreeLine'):$('msCrownLine');
   var L=msLen(line);
   if(ms.mode==='ref')ms.refPx=L;else if(ms.mode==='tree')ms.treePx=L;else ms.crownPx=L;
-  ms.mode='';st=null;msUpd();
+  ms.mode='';st=null;document.querySelectorAll('.msbtn').forEach(function(b){b.classList.remove('actv')});msUpd();
  }
  stage.addEventListener('pointerdown',function(e){
   if(!ms.mode)return;st=pos(e);
