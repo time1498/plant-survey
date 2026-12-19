@@ -48,6 +48,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .chip.err{background:#fdeceb;color:var(--red)}
 .chip.ok{background:#e2f4e9;color:#1f7a45}
 .chip.wait{background:#fdf3e3;color:#9a6a15}
+.colbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.colbar-t{font-size:12px;color:var(--muted);margin-right:2px}
+.colbar-btns{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.colbar button{padding:5px 9px;font-size:11.5px;border-radius:7px}
+.colbar button.on{background:var(--g);border-color:var(--g);color:#fff}
+.colbar button.off{background:#f4f6f5;color:#9aa8a0}
+body.hide-girth .col-girth,body.hide-dbh .col-dbh,body.hide-crown .col-crown,body.hide-fork .col-fork,body.hide-len .col-len,body.hide-wid .col-wid,body.hide-area .col-area,body.hide-qty .col-qty,body.hide-loc .col-loc,body.hide-note .col-note,body.hide-height .col-height,body.hide-photo .col-photo,body.hide-type .col-type{display:none!important}
 .tablecard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .scroll{overflow:auto;max-height:calc(100vh - 360px)}
 table{width:100%;border-collapse:separate;border-spacing:0;min-width:1700px}
@@ -185,14 +192,21 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
 
   <div class="stats" id="stats"></div>
 
+  <div class="colbar">
+   <span class="colbar-t">显示列</span>
+   <div class="colbar-btns" id="colBtns"></div>
+   <button id="colReset" class="ghost">全显</button>
+   <button id="colMin" class="ghost">精简</button>
+  </div>
+
   <div class="tablecard"><div class="scroll">
    <table>
     <thead><tr>
-     <th>序号</th><th>类型</th><th>植物名称</th>
-     <th>树高<small>m</small></th><th>周长<small>cm</small></th><th>胸径<small>cm</small></th>
-     <th>冠幅<small>m</small></th><th>开叉<small>多分干等效胸径</small></th>
-     <th>长<small>m</small></th><th>宽<small>m</small></th><th>面积<small>㎡</small></th>
-     <th>数量</th><th>位置 / GPS</th><th>备注</th><th>照片</th><th>操作</th>
+     <th class="col-idx">序号</th><th class="col-type">类型</th><th class="col-name">植物名称</th>
+     <th class="col-height">树高<small>m</small></th><th class="col-girth">周长<small>cm</small></th><th class="col-dbh">胸径<small>cm</small></th>
+     <th class="col-crown">冠幅<small>m</small></th><th class="col-fork">开叉<small>多分干等效胸径</small></th>
+     <th class="col-len">长<small>m</small></th><th class="col-wid">宽<small>m</small></th><th class="col-area">面积<small>㎡</small></th>
+     <th class="col-qty">数量</th><th class="col-loc">位置 / GPS</th><th class="col-note">备注</th><th class="col-photo">照片</th><th class="col-act">操作</th>
     </tr></thead>
     <tbody id="tb"></tbody>
    </table>
@@ -441,11 +455,11 @@ function cellHtml(r,key,c,isChild,label){
  var v=r[key]===undefined?'':r[key];
  var cls='cell'+(key==='dbh'||key==='area'?' cal':'')+(key==='d1'||key==='d2'||key==='height'||key==='girth'||key==='crown'||key==='len'||key==='wid'?' mini':'');
  var ro=(key==='dbh'||key==='area');
- return '<td data-l="'+label+'"><input class="'+cls+'" data-id="'+r.id+'" data-k="'+key+'" type="text"'
+ return '<td class="col-'+key+'" data-l="'+label+'"><input class="'+cls+'" data-id="'+r.id+'" data-k="'+key+'" type="text"'
    +(ro?' readonly':' inputmode="decimal"')+' value="'+esc(v)+'" placeholder="—"></td>';
 }
 function photoHtml(r,isChild){
- var h='<td data-l="照片"><div class="thumbs">';
+ var h='<td class="col-photo" data-l="照片"><div class="thumbs">';
  if(r.photo)h+='<img class="thumb" src="'+esc(r.photo)+'" data-id="'+r.id+'" data-act="view">'
   +'<button class="addpic" data-id="'+r.id+'" data-act="delpic">✕</button>';
  else h+='<button class="addpic" data-id="'+r.id+'" data-act="pic">📷</button>';
@@ -460,18 +474,18 @@ function locHtml(r){
  if(r.locText)s+='<br>'+esc(r.locText);
  if(!s)s='<button class="addpic" data-id="'+r.id+'" data-act="geo">📍 定位</button>';
  else s+='<br><button class="addpic" data-id="'+r.id+'" data-act="geo">📍 重定位</button>';
- return '<td data-l="位置">'+s+'</td>';
+ return '<td class="col-loc" data-l="位置">'+s+'</td>';
 }
 function rowHtml(r,seq,isChild){
  var t=r.type,cls=t==='乔木'?'tree':(t==='灌木'?'shrub':'herb');
  if(isChild)cls='tree-child';
  var h='<tr class="'+cls+'" data-id="'+r.id+'">';
- h+='<td class="idx" data-l="序号">'+seq+'</td>';
- h+='<td class="td-type" data-l="类型"><span class="tag '+cls.replace('-child','')+'">'+(isChild?'第'+seq.split('-')[1]+'棵':t)+'</span></td>';
+ h+='<td class="idx col-idx" data-l="序号">'+seq+'</td>';
+ h+='<td class="td-type col-type" data-l="类型"><span class="tag '+cls.replace('-child','')+'">'+(isChild?'第'+seq.split('-')[1]+'棵':t)+'</span></td>';
  if(isChild){
-  h+='<td data-l="植物名称"><span style="color:var(--muted);font-size:12px">'+esc(r.name||'')+'</span></td>';
+  h+='<td class="col-name" data-l="植物名称"><span style="color:var(--muted);font-size:12px">'+esc(r.name||'')+'</span></td>';
  }else{
-  h+='<td data-l="植物名称"><input class="cell" data-id="'+r.id+'" data-k="name" type="text" value="'+esc(r.name)+'" placeholder="植物名称"></td>';
+  h+='<td class="col-name" data-l="植物名称"><input class="cell" data-id="'+r.id+'" data-k="name" type="text" value="'+esc(r.name)+'" placeholder="植物名称"></td>';
  }
  h+=cellHtml(r,'height',1,isChild,'树高m');
  if(t==='乔木'){
@@ -482,7 +496,7 @@ function rowHtml(r,seq,isChild){
   if(r.forks&&r.forks.length)for(var fi=0;fi<r.forks.length;fi++)fk.push(r.forks[fi]);
   else {if(r.d1)fk.push(r.d1);if(r.d2)fk.push(r.d2)}
   if(!fk.length)fk=[''];
-  h+='<td data-l="开叉"><div class="forkbox"><input type="checkbox" data-id="'+r.id+'" data-k="fork" '+(r.fork?'checked':'')+' title="勾选后按多分干等效计算">';
+  h+='<td class="col-fork" data-l="开叉"><div class="forkbox"><input type="checkbox" data-id="'+r.id+'" data-k="fork" '+(r.fork?'checked':'')+' title="勾选后按多分干等效计算">';
   for(var fi2=0;fi2<fk.length;fi2++){
    h+='<input class="cell mini fork-in" data-id="'+r.id+'" data-k="fork" data-fi="'+fi2+'" type="text" inputmode="decimal" value="'+esc(fk[fi2])+'" placeholder="d'+(fi2+1)+'" style="width:36px">';
   }
@@ -490,20 +504,20 @@ function rowHtml(r,seq,isChild){
    +'<button class="addfork" data-id="'+r.id+'" data-act="rmfork" title="删掉最后一个分干">－</button>'
    +'<span class="forkhint">√(Σd²)</span></div></td>';
  }else{
-  h+='<td data-l="周长cm">—</td><td data-l="胸径cm">—</td><td data-l="冠幅m">—</td><td data-l="开叉">—</td>';
+  h+='<td class="col-girth" data-l="周长cm">—</td><td class="col-dbh" data-l="胸径cm">—</td><td class="col-crown" data-l="冠幅m">—</td><td class="col-fork" data-l="开叉">—</td>';
  }
  if(t==='乔木'){
-  h+='<td data-l="长m">—</td><td data-l="宽m">—</td><td data-l="面积㎡">—</td>';
+  h+='<td class="col-len" data-l="长m">—</td><td class="col-wid" data-l="宽m">—</td><td class="col-area" data-l="面积㎡">—</td>';
  }else{
   h+=cellHtml(r,'len',5,isChild,'长m');
   h+=cellHtml(r,'wid',6,isChild,'宽m');
   h+=cellHtml(r,'area',7,isChild,'面积㎡');
  }
- h+='<td data-l="数量"><input class="cell mini" data-id="'+r.id+'" data-k="qty" type="text" inputmode="decimal" value="'+esc(r.qty)+'" placeholder="—"></td>';
+ h+='<td class="col-qty" data-l="数量"><input class="cell mini" data-id="'+r.id+'" data-k="qty" type="text" inputmode="decimal" value="'+esc(r.qty)+'" placeholder="—"></td>';
  h+=locHtml(r);
- h+='<td data-l="备注"><input class="cell" data-id="'+r.id+'" data-k="note" type="text" value="'+esc(r.note)+'" placeholder="备注"></td>';
+ h+='<td class="col-note" data-l="备注"><input class="cell" data-id="'+r.id+'" data-k="note" type="text" value="'+esc(r.note)+'" placeholder="备注"></td>';
  h+=photoHtml(r,isChild);
- h+='<td class="act" data-l="操作">';
+ h+='<td class="act col-act" data-l="操作">';
  if(!isChild&&t==='乔木'){
   var kids=children(r.id);
   h+='<button data-id="'+r.id+'" data-act="addchild">＋棵</button>';
@@ -925,6 +939,30 @@ $('msApply').onclick=function(){
 $('msClose').onclick=function(){$('msModal').classList.remove('show')};
 $('msModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show')});
 
+/* ---------- 列显示控制 ---------- */
+var COLS_UI=[["type","类型"],["height","树高"],["girth","周长"],["dbh","胸径"],["crown","冠幅"],["fork","开叉"],["len","长"],["wid","宽"],["area","面积"],["qty","数量"],["loc","位置"],["note","备注"],["photo","照片"]];
+var colHidden={};
+try{colHidden=JSON.parse(localStorage.getItem('plant-cols')||'{}')}catch(e){}
+function applyCols(){
+ var k,i;
+ for(i=0;i<COLS_UI.length;i++)document.body.classList.remove('hide-'+COLS_UI[i][0]);
+ for(k in colHidden){if(colHidden[k])document.body.classList.add('hide-'+k)}
+ var bs=document.querySelectorAll('#colBtns button');
+ for(i=0;i<bs.length;i++){bs[i].className=colHidden[bs[i].dataset.c]?'off':'on'}
+}
+function renderColBtns(){
+ var html='',i;
+ for(i=0;i<COLS_UI.length;i++)html+='<button data-c="'+COLS_UI[i][0]+'">'+COLS_UI[i][1]+'</button>';
+ $('colBtns').innerHTML=html;applyCols();
+}
+function saveCols(){try{localStorage.setItem('plant-cols',JSON.stringify(colHidden))}catch(e){}}
+$('colBtns').addEventListener('click',function(e){
+ var b=e.target.closest('button[data-c]');if(!b)return;
+ var k=b.dataset.c;colHidden[k]=!colHidden[k];saveCols();applyCols();
+});
+$('colReset').onclick=function(){colHidden={};saveCols();applyCols();toast('已显示全部列')};
+$('colMin').onclick=function(){colHidden={girth:true,crown:true,len:true,wid:true,area:true,note:true,loc:true};saveCols();applyCols();toast('已切换到精简视图')};
+
 function restoreSeed(){
  if(!confirm('恢复导入数据？\n\n用 12-13 / 12-14 / 12-16 三条线路的数据覆盖路线一 / 五 / 二。\n当前手机上这三条路线的记录会被替换（其他路线不变）。')) return;
  if(typeof SEED_DATA==='undefined'){toast('没有导入数据');return}
@@ -988,7 +1026,7 @@ window.addEventListener('beforeunload',function(e){try{localStorage.setItem(KEY,
 /* ---------- 启动 ---------- */
 load();
 $('roomCode').value=state.room||'';$('devName').value=state.deviceName||'';
-render();
+render();renderColBtns();
 if(location.hash&&location.hash.indexOf('room=')>=0){
  var hh=location.hash,i=hh.indexOf('room=');
  if(i>=0){var rr=decodeURIComponent(hh.slice(i+5)).split('&')[0].toUpperCase();
