@@ -78,6 +78,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
 .addpic{border:1px dashed #b9cfc0;background:#f7fbf8;color:var(--gd);border-radius:6px;font-size:11px;padding:5px 6px;cursor:pointer}
 .forkbox{display:flex;gap:3px;align-items:center;padding:3px 5px}
 .forkbox label{font-size:11px;color:var(--muted);white-space:nowrap}
+.fork-in{width:36px!important;min-width:36px!important;padding:5px 2px!important;font-size:12px!important}
+.addfork{padding:1px 5px;font-size:12px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer;line-height:1.2}
+.forkhint{font-size:10px;color:var(--muted);white-space:nowrap}
 .formula{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 2px}
 .empty{padding:46px 20px;text-align:center;color:var(--muted)}
 .empty .big{font-size:38px;display:block;margin-bottom:10px}
@@ -187,7 +190,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--g);cursor:pointer
     <thead><tr>
      <th>序号</th><th>类型</th><th>植物名称</th>
      <th>树高<small>m</small></th><th>周长<small>cm</small></th><th>胸径<small>cm</small></th>
-     <th>冠幅<small>m</small></th><th>开叉<small>d₁ / d₂</small></th>
+     <th>冠幅<small>m</small></th><th>开叉<small>多分干等效胸径</small></th>
      <th>长<small>m</small></th><th>宽<small>m</small></th><th>面积<small>㎡</small></th>
      <th>数量</th><th>位置 / GPS</th><th>备注</th><th>照片</th><th>操作</th>
     </tr></thead>
@@ -299,7 +302,7 @@ function hhmm(t){var d=new Date(t);return pad(d.getMonth()+1)+'-'+pad(d.getDate(
 
 function mkRec(src){
  var o={id:uid(),pid:'',type:'乔木',name:'',height:'',girth:'',dbh:'',dbhManual:false,
-  fork:false,d1:'',d2:'',crown:'',len:'',wid:'',area:'',qty:'',
+  fork:false,d1:'',d2:'',forks:[],crown:'',len:'',wid:'',area:'',qty:'',
   geo:'',dist:'',locTime:'',locText:'',note:'',photo:'',ts:now(),photoTs:0};
  if(src){for(var k in src){if(Object.prototype.hasOwnProperty.call(src,k)&&src[k]!==undefined)o[k]=src[k]}}
  return o;
@@ -321,8 +324,11 @@ function findIdx(id){var a=recs();for(var i=0;i<a.length;i++){if(a[i].id===id)re
 function calcDbh(r){
  if(r.dbhManual&&!r.fork)return r.dbh||'';
  if(r.fork){
-  var a=toNum(r.d1),b=toNum(r.d2);
-  return (a>0&&b>0)?String(round2(Math.sqrt(a*a+b*b))):'';
+  var vals=[],i;
+  if(r.forks&&r.forks.length){for(i=0;i<r.forks.length;i++){var v=toNum(r.forks[i]);if(v>0)vals.push(v)}}
+  else {var a=toNum(r.d1),b=toNum(r.d2);if(a>0)vals.push(a);if(b>0)vals.push(b)}
+  if(vals.length){var s=0;for(i=0;i<vals.length;i++)s+=vals[i]*vals[i];return String(round2(Math.sqrt(s)))}
+  return '';
  }
  var g=toNum(r.girth);
  return g>0?String(round2(g/PI)):'';
@@ -472,9 +478,17 @@ function rowHtml(r,seq,isChild){
   h+=cellHtml(r,'girth',2,isChild,'周长cm');
   h+=cellHtml(r,'dbh',3,isChild,'胸径cm');
   h+=cellHtml(r,'crown',4,isChild,'冠幅m');
-  h+='<td data-l="开叉"><div class="forkbox"><input type="checkbox" data-id="'+r.id+'" data-k="fork" '+(r.fork?'checked':'')+'><label>d₁</label>'
-   +'<input class="cell mini" data-id="'+r.id+'" data-k="d1" type="text" inputmode="decimal" value="'+esc(r.d1)+'" placeholder="—" style="width:38px">'
-   +'<label>d₂</label><input class="cell mini" data-id="'+r.id+'" data-k="d2" type="text" inputmode="decimal" value="'+esc(r.d2)+'" placeholder="—" style="width:38px"></div></td>';
+  var fk=[];
+  if(r.forks&&r.forks.length)for(var fi=0;fi<r.forks.length;fi++)fk.push(r.forks[fi]);
+  else {if(r.d1)fk.push(r.d1);if(r.d2)fk.push(r.d2)}
+  if(!fk.length)fk=[''];
+  h+='<td data-l="开叉"><div class="forkbox"><input type="checkbox" data-id="'+r.id+'" data-k="fork" '+(r.fork?'checked':'')+' title="勾选后按多分干等效计算">';
+  for(var fi2=0;fi2<fk.length;fi2++){
+   h+='<input class="cell mini fork-in" data-id="'+r.id+'" data-k="fork" data-fi="'+fi2+'" type="text" inputmode="decimal" value="'+esc(fk[fi2])+'" placeholder="d'+(fi2+1)+'" style="width:36px">';
+  }
+  h+='<button class="addfork" data-id="'+r.id+'" data-act="addfork" title="再加一个分干">＋</button>'
+   +'<button class="addfork" data-id="'+r.id+'" data-act="rmfork" title="删掉最后一个分干">－</button>'
+   +'<span class="forkhint">√(Σd²)</span></div></td>';
  }else{
   h+='<td data-l="周长cm">—</td><td data-l="胸径cm">—</td><td data-l="冠幅m">—</td><td data-l="开叉">—</td>';
  }
@@ -716,19 +730,19 @@ function genRoom(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',o='';for(var i=0;i<6
 /* ---------- CSV ---------- */
 function qc(v){return '"'+String(v===null||v===undefined?'':v).split('"').join('""')+'"'}
 function csvText(){
- var H=['路线','序号','类型','植物名称','树高m','周长cm','胸径cm','冠幅m','开叉d1','开叉d2','长m','宽m','面积㎡','数量','GPS','距起点m','位置备注','备注','照片'];
+ var H=['路线','序号','类型','植物名称','树高m','周长cm','胸径cm','冠幅m','开叉d1','开叉d2','开叉d3+','长m','宽m','面积㎡','数量','GPS','距起点m','位置备注','备注','照片'];
  var L=[H.map(qc).join(',')],i,j,a,r;
  for(i=0;i<state.routes.length;i++){
   a=state.routes[i].records;var seq=0;
   for(j=0;j<a.length;j++){
    r=a[j];if(r.pid)continue;seq++;
-   var out=[state.routes[i].name,String(seq),r.type,r.name,r.height,r.girth,r.dbh,r.crown,r.d1,r.d2,r.len,r.wid,r.area,
+   var out=[state.routes[i].name,String(seq),r.type,r.name,r.height,r.girth,r.dbh,r.crown,r.d1,r.d2,(r.forks&&r.forks.length?r.forks.slice(2).join('/'):''),r.len,r.wid,r.area,
     String(childrenOfGlobal(state.routes[i],r.id).length||r.qty||''),r.geo,r.dist,r.locText,r.note,r.photo?'有':''];
    L.push(out.map(qc).join(','));
    var k=childrenOfGlobal(state.routes[i],r.id),q;
    for(q=0;q<k.length;q++){
     var c=k[q];
-    L.push([state.routes[i].name,seq+'-'+(q+1),'乔木',c.name,c.height,c.girth,c.dbh,c.crown,c.d1,c.d2,c.len,c.wid,c.area,'1',c.geo,c.dist,c.locText,c.note,c.photo?'有':''].map(qc).join(','));
+    L.push([state.routes[i].name,seq+'-'+(q+1),'乔木',c.name,c.height,c.girth,c.dbh,c.crown,c.d1,c.d2,(c.forks&&c.forks.length?c.forks.slice(2).join('/'):''),c.len,c.wid,c.area,'1',c.geo,c.dist,c.locText,c.note,c.photo?'有':''].map(qc).join(','));
    }
   }
  }
@@ -758,10 +772,18 @@ $('tb').addEventListener('input',function(e){
  var t=e.target;if(!t.dataset||!t.dataset.id)return;
  var r=findRec(t.dataset.id);if(!r)return;
  var k=t.dataset.k;if(!k)return;
- if(k==='fork')return;
- r[k]=t.value;
- if(k==='girth'||k==='d1'||k==='d2'){r.dbhManual=false;r.dbh=calcDbh(r);
-  var dbhI=document.querySelector('input[data-id="'+r.id+'"][data-k="dbh"]');if(dbhI)dbhI.value=r.dbh}
+ if(k==='fork'){
+  var fi=parseInt(t.dataset.fi||0,10);
+  if(!r.forks||!r.forks.length)r.forks=[r.d1||'',r.d2||''];
+  while(r.forks.length<=fi)r.forks.push('');
+  r.forks[fi]=t.value;r.dbhManual=false;r.dbh=calcDbh(r);
+  var dbhI=document.querySelector('input[data-id="'+r.id+'"][data-k="dbh"]');if(dbhI)dbhI.value=r.dbh;
+ }else if(k==='girth'||k==='d1'||k==='d2'){
+  r.dbhManual=false;r.dbh=calcDbh(r);
+  var dbhI2=document.querySelector('input[data-id="'+r.id+'"][data-k="dbh"]');if(dbhI2)dbhI2.value=r.dbh;
+ }else{
+  r[k]=t.value;
+ }
  if((k==='len'||k==='wid')&&r.type!=='乔木'){r.area=calcArea(r);var aI=document.querySelector('input[data-id="'+r.id+'"][data-k="area"]');if(aI)aI.value=r.area}
  r.ts=now();state.metaTs=now();save();queuePush();
 });
@@ -777,6 +799,13 @@ $('tb').addEventListener('click',function(e){
  if(a==='view'&&r){$('lbImg').src=r.photo;$('lightbox').classList.add('show');return}
  if(a==='delpic'&&r){r.photo='';renderTable();save();queuePush();return}
  if(a==='pic'){pendingPhoto=id;$('filePhoto').value='';$('filePhoto').click();return}
+ if(a==='addfork'||a==='rmfork'){
+  var rr=findRec(id);if(!rr)return;
+  if(!rr.forks||!rr.forks.length)rr.forks=[rr.d1||'',rr.d2||''];
+  if(a==='addfork')rr.forks.push('');else if(rr.forks.length>1)rr.forks.pop();
+  rr.fork=true;rr.dbhManual=false;rr.dbh=calcDbh(rr);
+  renderTable();save();queuePush();return;
+ }
  if(a==='measure'){msOpen(id);return}
  if(a==='geo'){geoRecord(id);return}
  if(a==='addchild'){addChild(id);return}
